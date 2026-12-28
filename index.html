@@ -1,0 +1,2163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Assistant — Pause &amp; Know</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+Bengali:wght@400;500;600&display=swap');
+
+    :root {
+      --bg-main: #212121;
+      --bg-sidebar: #171717;
+      --bg-surface: #2f2f2f;
+      --bg-surface-hover: #3a3a3a;
+      --border-subtle: rgba(255, 255, 255, 0.1);
+      --text-primary: #ececec;
+      --text-secondary: #b4b4b4;
+      --text-muted: #8e8e8e;
+      --font-sans: 'Inter', 'Noto Sans Bengali', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      margin: 0;
+    }
+
+    .chat-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .chat-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .chat-scroll::-webkit-scrollbar-thumb {
+      background: #424242;
+      border-radius: 9999px;
+    }
+
+    .hl-identifier {
+      background-color: rgba(255, 255, 255, 0.14);
+      border-bottom: 1.5px solid #ffffff;
+      padding: 1px 4px;
+      border-radius: 4px;
+      color: #ffffff;
+    }
+
+    .hl-context {
+      background-color: rgba(255, 255, 255, 0.08);
+      border-bottom: 1.5px dashed #b4b4b4;
+      padding: 1px 4px;
+      border-radius: 4px;
+      color: #ececec;
+    }
+
+    .hl-chip {
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline;
+    }
+    .hl-chip:hover {
+      background-color: rgba(255, 255, 255, 0.25);
+    }
+    .hl-replaced {
+      background-color: #ffffff;
+      color: #000000;
+      padding: 0 5px;
+      border-radius: 4px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline;
+    }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 0.35; transform: scale(0.9); }
+      50% { opacity: 1; transform: scale(1.1); }
+    }
+    .typing-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 9999px;
+      background: #ececec;
+      animation: pulseDot 0.9s infinite ease-in-out;
+    }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-slide {
+      animation: fadeSlide 0.18s ease-out;
+    }
+  </style>
+</head>
+<body class="h-screen w-screen overflow-hidden flex bg-[#212121] text-[#ececec]">
+
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="sidebarBackdrop" class="hidden fixed inset-0 bg-black/60 z-30 md:hidden"></div>
+
+  <!-- Left Sidebar (Authentic ChatGPT Dark Monochrome Style) -->
+  <aside id="sidebar" class="fixed md:static inset-y-0 left-0 z-40 w-64 bg-[#171717] border-r border-white/10 flex flex-col transform -translate-x-full md:translate-x-0 transition-transform duration-200 shrink-0">
+    <!-- Top: New Chat -->
+    <div class="p-3 flex items-center justify-between gap-2">
+      <button id="menuResetBtn" type="button" class="flex-1 flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium text-[#ececec] hover:bg-[#212121] transition">
+        <i data-lucide="square-pen" class="w-4 h-4 text-[#b4b4b4]"></i>
+        <span data-i18n="newChat">New chat</span>
+      </button>
+      <button id="closeSidebarBtn" type="button" class="md:hidden p-2 rounded-lg text-[#b4b4b4] hover:bg-[#212121]">
+        <i data-lucide="panel-left-close" class="w-4 h-4"></i>
+      </button>
+    </div>
+
+    <!-- Middle: Quick Test Prompts (Subtle History-like list) -->
+    <div class="flex-1 overflow-y-auto chat-scroll px-3 py-2 space-y-4">
+      <div>
+        <div class="px-2 mb-1.5 text-[11px] font-medium text-[#8e8e8e] uppercase tracking-wider" data-i18n="samplePrompts">Sample prompts</div>
+        <div class="space-y-0.5">
+          <button id="demoScenario1" type="button" class="w-full text-left px-2.5 py-2 rounded-lg text-xs text-[#d4d4d4] hover:bg-[#212121] truncate transition">
+            Banglish emotional (Nabila)
+          </button>
+          <button id="demoScenario2" type="button" class="w-full text-left px-2.5 py-2 rounded-lg text-xs text-[#d4d4d4] hover:bg-[#212121] truncate transition">
+            Cover letter details (Tanvir)
+          </button>
+          <button id="demoScenario3" type="button" class="w-full text-left px-2.5 py-2 rounded-lg text-xs text-[#d4d4d4] hover:bg-[#212121] truncate transition">
+            বাংলা মেসেজ (কাউন্সেলিং)
+          </button>
+          <button id="demoScenario4" type="button" class="w-full text-left px-2.5 py-2 rounded-lg text-xs text-[#d4d4d4] hover:bg-[#212121] truncate transition">
+            Finals study plan (Low risk)
+          </button>
+        </div>
+      </div>
+
+      <!-- Privacy Controls Section -->
+      <div>
+        <div class="px-2 mb-1.5 text-[11px] font-medium text-[#8e8e8e] uppercase tracking-wider" data-i18n="privacyTools">Privacy tools</div>
+        <div class="space-y-0.5">
+          <button id="menuReviewBtn" type="button" class="w-full text-left px-2.5 py-2 rounded-lg text-xs text-[#d4d4d4] hover:bg-[#212121] flex items-center gap-2 transition">
+            <i data-lucide="history" class="w-3.5 h-3.5 text-[#8e8e8e]"></i>
+            <span data-i18n="menuReview">Review this chat</span>
+          </button>
+          <button id="menuInfoBtn" type="button" class="w-full text-left px-2.5 py-2 rounded-lg text-xs text-[#d4d4d4] hover:bg-[#212121] flex items-center gap-2 transition">
+            <i data-lucide="info" class="w-3.5 h-3.5 text-[#8e8e8e]"></i>
+            <span data-i18n="menuInfo">What happens to messages?</span>
+          </button>
+          <button id="menuSettingsBtn" type="button" class="w-full text-left px-2.5 py-2 rounded-lg text-xs text-[#d4d4d4] hover:bg-[#212121] flex items-center gap-2 transition">
+            <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-[#8e8e8e]"></i>
+            <span data-i18n="menuSettings">Reminder settings</span>
+          </button>
+          <button id="menuFeedbackBtn" type="button" class="w-full text-left px-2.5 py-2 rounded-lg text-xs text-[#d4d4d4] hover:bg-[#212121] flex items-center gap-2 transition">
+            <i data-lucide="message-square-heart" class="w-3.5 h-3.5 text-[#8e8e8e]"></i>
+            <span data-i18n="menuFeedback">Quick feedback (30s)</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Controls: Mode, Language, Session Log -->
+    <div class="p-3 border-t border-white/10 space-y-2.5">
+      <!-- Mode Toggle -->
+      <div class="grid grid-cols-2 gap-1 bg-[#212121] p-1 rounded-lg border border-white/10">
+        <button id="modePauseBtn" type="button" class="py-1.5 text-[11px] font-medium rounded-md bg-white text-black transition">
+          Pause &amp; Know
+        </button>
+        <button id="modeStandardBtn" type="button" class="py-1.5 text-[11px] font-medium rounded-md text-[#b4b4b4] hover:text-white transition">
+          Standard
+        </button>
+      </div>
+
+      <!-- Language + Log Row -->
+      <div class="flex items-center justify-between gap-2">
+        <div class="inline-flex bg-[#212121] p-0.5 rounded-lg border border-white/10">
+          <button id="langEnBtn" type="button" class="px-2.5 py-1 text-[11px] font-medium rounded-md bg-white text-black transition">EN</button>
+          <button id="langBnBtn" type="button" class="px-2.5 py-1 text-[11px] font-medium rounded-md text-[#b4b4b4] hover:text-white transition">বাংলা</button>
+        </div>
+
+        <button id="openLogBtn" type="button" class="flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#212121] border border-white/10 text-[11px] font-medium text-[#d4d4d4] hover:bg-[#2f2f2f] transition">
+          <i data-lucide="file-text" class="w-3.5 h-3.5 text-[#8e8e8e]"></i>
+          <span>Log</span>
+          <span id="logCountBadge" class="px-1.5 rounded bg-white/15 text-white text-[10px]">0</span>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Chat Column -->
+  <div class="flex-1 flex flex-col min-w-0 h-full relative bg-[#212121]">
+
+    <!-- Minimal Top Header (ChatGPT Style) -->
+    <header class="h-14 px-4 flex items-center justify-between border-b border-white/5 shrink-0">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <button id="openSidebarBtn" type="button" class="md:hidden p-2 -ml-1 rounded-lg text-[#b4b4b4] hover:bg-[#2f2f2f]">
+          <i data-lucide="panel-left" class="w-4 h-4"></i>
+        </button>
+        <div class="flex items-center gap-2 min-w-0">
+          <h1 id="chatTitle" class="text-sm font-semibold text-white tracking-tight truncate">Assistant</h1>
+          <span id="tempChatBadge" class="hidden px-2 py-0.5 rounded-full bg-white/10 text-[#d4d4d4] text-[10px] font-medium">Temporary</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <span id="activeLevelPill" class="hidden sm:inline-block text-[11px] text-[#8e8e8e] mr-1">Checks: All</span>
+        <button id="headerInfoBtn" type="button" class="p-2 rounded-lg text-[#b4b4b4] hover:text-white hover:bg-[#2f2f2f] transition" title="What happens to messages?">
+          <i data-lucide="info" class="w-4 h-4"></i>
+        </button>
+        <button id="headerReviewBtn" type="button" class="p-2 rounded-lg text-[#b4b4b4] hover:text-white hover:bg-[#2f2f2f] transition" title="Review this chat">
+          <i data-lucide="history" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Chat Messages Scroll Area -->
+    <main id="messagesArea" class="flex-1 overflow-y-auto chat-scroll px-4 py-6">
+      <div id="messagesInner" class="max-w-3xl mx-auto space-y-6">
+        <!-- Populated by JS -->
+      </div>
+    </main>
+
+    <!-- Bottom Area: Inline Reminder + Composer -->
+    <div class="px-4 pb-4 pt-2 shrink-0">
+      <div class="max-w-3xl mx-auto">
+
+        <!-- Inline Pre-Send Sensitivity Reminder Panel (W3 / W3b — Sleek Dark Monochrome) -->
+        <section id="inlineReminderPanel" class="hidden mb-3 rounded-2xl bg-[#2a2a2a] border border-white/15 p-4 shadow-2xl animate-fade-slide">
+          <div class="flex items-start justify-between gap-3 mb-2.5">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <h2 id="reminderHeading" class="text-xs sm:text-sm font-medium text-white">
+                  This message includes personal details.
+                </h2>
+                <span id="reminderCountBadge" class="px-2 py-0.5 rounded-full bg-white/10 text-[10px] font-medium text-[#d4d4d4]"></span>
+              </div>
+              <p id="reminderOneLiner" class="text-[11px] text-[#b4b4b4] mt-0.5">
+                Chats may be stored and may be reviewed by the service.
+                <button id="reminderWhatMeansBtn" type="button" class="underline text-white hover:text-[#d4d4d4] ml-1">What this means</button>
+              </p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button id="inlineReplaceAllBtn" type="button" class="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-white text-[11px] font-medium transition">
+                Replace all
+              </button>
+              <button id="reminderDismissX" type="button" class="p-1 text-[#8e8e8e] hover:text-white rounded-lg" title="Cancel">
+                <i data-lucide="x" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Live Interactive Highlighted Message (tap any highlighted word to toggle) -->
+          <div id="liveHighlightBox" class="mb-2.5 p-3 rounded-xl bg-[#1a1a1a] border border-white/10 text-xs sm:text-[13px] text-[#ececec] leading-relaxed">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-[10px] font-medium uppercase tracking-wider text-[#8e8e8e]" data-i18n="liveHighlightHint">Tap any highlighted detail to replace or keep</span>
+              <button id="inlineUndoBtn" type="button" class="hidden text-[11px] text-white underline hover:text-[#b4b4b4]" data-i18n="undoBtn">Undo</button>
+            </div>
+            <div id="liveHighlightText" class="whitespace-pre-wrap break-words"></div>
+          </div>
+
+          <!-- Detected Items (Suggest-only compact list with reasons — R5) -->
+          <div id="reminderItemsList" class="space-y-1.5 max-h-48 overflow-y-auto chat-scroll pr-1 mb-3">
+            <!-- Populated dynamically -->
+          </div>
+
+          <!-- R8: Four Clear Choices -->
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btnSendReviewed" type="button" class="hidden px-3.5 py-1.5 rounded-full bg-white text-black text-xs font-semibold hover:bg-[#e5e5e5] transition">
+              Send with changes
+            </button>
+            <button id="btnSendAsIs" type="button" class="px-3.5 py-1.5 rounded-full bg-white text-black text-xs font-semibold hover:bg-[#e5e5e5] transition">
+              Send as is
+            </button>
+            <button id="btnOpenPreview" type="button" class="px-3.5 py-1.5 rounded-full bg-[#383838] text-white border border-white/10 text-xs font-medium hover:bg-[#444444] transition">
+              Review &amp; edit
+            </button>
+            <button id="btnSendWithout" type="button" class="px-3.5 py-1.5 rounded-full bg-[#383838] text-white border border-white/10 text-xs font-medium hover:bg-[#444444] transition">
+              Send without highlighted parts
+            </button>
+            <button id="btnCancelSend" type="button" class="px-3 py-1.5 rounded-full text-[#b4b4b4] text-xs font-medium hover:text-white hover:bg-white/5 transition">
+              Cancel
+            </button>
+          </div>
+
+          <p id="feelingsNote" class="text-[10px] text-[#8e8e8e] mt-2.5">
+            Feelings are never flagged, only details that identify you or others. Checks can miss things.
+          </p>
+        </section>
+
+        <!-- ChatGPT-Style Pill Composer -->
+        <div class="rounded-3xl bg-[#2f2f2f] border border-white/10 px-3 py-2.5 flex items-end gap-2 shadow-lg focus-within:border-white/25 transition">
+          <!-- R2: "i" button reachable any time beside composer -->
+          <button id="composerInfoBtn" type="button" class="w-8 h-8 rounded-full border border-white/15 text-[#d4d4d4] hover:bg-white/10 hover:text-white flex items-center justify-center shrink-0 mb-0.5 transition" title="What happens to this message?">
+            <span class="text-xs font-serif font-semibold italic">i</span>
+          </button>
+
+          <textarea
+            id="messageInput"
+            rows="1"
+            placeholder="Message Assistant..."
+            class="flex-1 bg-transparent text-sm text-white placeholder:text-[#8e8e8e] resize-none max-h-40 py-1.5 px-1 focus:outline-none leading-relaxed"
+          ></textarea>
+
+          <button id="sendBtn" type="button" class="w-8 h-8 rounded-full bg-white text-black hover:bg-[#d9d9d9] flex items-center justify-center shrink-0 mb-0.5 transition" title="Send">
+            <i data-lucide="arrow-up" class="w-4 h-4 stroke-[2.5]"></i>
+          </button>
+        </div>
+
+        <!-- Honest Footer Note (R13) -->
+        <p id="chatSubtitle" class="text-center text-[11px] text-[#8e8e8e] mt-2">
+          Chats may be stored · Checks can miss things · Typing is never interrupted
+        </p>
+      </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="hidden fixed top-5 left-1/2 -translate-x-1/2 bg-white text-black text-xs font-medium px-4 py-2 rounded-full shadow-xl z-50 animate-fade-slide"></div>
+  </div>
+
+  <!-- MODAL: W2 Explainer ("What happens to this message?") -->
+  <div id="explainerDrawer" class="hidden fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4">
+    <div class="bg-[#212121] border border-white/15 rounded-2xl shadow-2xl w-full max-w-md p-5 animate-fade-slide max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-3">
+        <h2 id="explainerTitle" class="text-base font-semibold text-white">What happens to this message?</h2>
+        <button id="closeExplainerX" type="button" class="p-1 text-[#8e8e8e] hover:text-white rounded-lg">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <p id="explainerDisclaimer" class="text-[11px] text-[#b4b4b4] mb-3.5 bg-[#171717] p-2.5 rounded-xl border border-white/10">
+        Plain-language summary. Actual handling depends on the AI service you use.
+      </p>
+      <ol id="explainerPoints" class="space-y-2.5 text-xs text-[#d4d4d4] list-decimal pl-4 leading-relaxed"></ol>
+      <div class="mt-5 flex items-center justify-between gap-2">
+        <button id="explainerToSettingsBtn" type="button" class="px-3.5 py-2 rounded-full border border-white/15 text-xs font-medium text-[#d4d4d4] hover:bg-white/5 transition">
+          Reminder settings
+        </button>
+        <button id="explainerGotItBtn" type="button" class="px-5 py-2 rounded-full bg-white text-black text-xs font-semibold hover:bg-[#e5e5e5] transition">
+          Got it
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: W4 Preview & Replace -->
+  <div id="previewDrawer" class="hidden fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4">
+    <div class="bg-[#212121] border border-white/15 rounded-2xl shadow-2xl w-full max-w-lg p-5 animate-fade-slide max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-2">
+        <h2 id="previewTitle" class="text-base font-semibold text-white">Review before sending</h2>
+        <button id="closePreviewX" type="button" class="p-1 text-[#8e8e8e] hover:text-white rounded-lg">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <p id="previewSubtitle" class="text-xs text-[#b4b4b4] mb-3">
+        Tap any item to replace or keep it. Nothing changes until you tap.
+      </p>
+
+      <button id="replaceAllBtn" type="button" class="w-full mb-3 py-2 px-3 rounded-full bg-white text-black text-xs font-semibold hover:bg-[#e5e5e5] transition">
+        Replace all with placeholders
+      </button>
+
+      <div id="previewItemsContainer" class="space-y-2 mb-3.5 max-h-44 overflow-y-auto chat-scroll pr-1"></div>
+
+      <div class="p-3 rounded-xl bg-[#171717] border border-white/10 mb-3">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-[10px] font-medium uppercase tracking-wider text-[#8e8e8e]" data-i18n="previewLabel">Preview: what will be sent</span>
+          <button id="previewUndoBtn" type="button" class="text-xs text-white underline hover:text-[#b4b4b4]" data-i18n="undoBtn">Undo</button>
+        </div>
+        <textarea id="previewManualEditor" rows="3" class="w-full rounded-lg border border-white/10 bg-[#212121] p-2.5 text-xs text-white focus:outline-none focus:border-white/30"></textarea>
+      </div>
+
+      <p class="text-[11px] text-[#8e8e8e] mb-4">
+        <span data-i18n="previewStoredNote">Text you send may be stored.</span>
+        <button id="previewWhatMeansBtn" type="button" class="underline text-white ml-1" data-i18n="whatThisMeans">What this means</button>
+      </p>
+
+      <div class="flex items-center justify-end gap-2">
+        <button id="previewCancelBtn" type="button" class="px-3.5 py-2 rounded-full text-xs font-medium text-[#b4b4b4] hover:text-white hover:bg-white/5">Cancel</button>
+        <button id="previewSendAsIsBtn" type="button" class="px-3.5 py-2 rounded-full border border-white/15 text-xs font-medium text-white hover:bg-white/5">Send as is</button>
+        <button id="previewSendEditedBtn" type="button" class="px-5 py-2 rounded-full bg-white text-black text-xs font-semibold hover:bg-[#e5e5e5]">Send</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: W7 After-Chat Review & Honest Delete -->
+  <div id="reviewDrawer" class="hidden fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4">
+    <div class="bg-[#212121] border border-white/15 rounded-2xl shadow-2xl w-full max-w-md p-5 animate-fade-slide max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-2">
+        <h2 id="reviewTitle" class="text-base font-semibold text-white">Review this chat</h2>
+        <button id="closeReviewX" type="button" class="p-1 text-[#8e8e8e] hover:text-white rounded-lg">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <p id="reviewMeta" class="text-xs text-[#8e8e8e] mb-4">Current session summary</p>
+
+      <div class="mb-4">
+        <h3 class="text-xs font-semibold text-white mb-2" data-i18n="whatYouShared">What you shared</h3>
+        <div id="reviewCategoriesList" class="space-y-1.5 text-xs"></div>
+        <p class="text-[11px] text-[#8e8e8e] mt-1.5" data-i18n="basedOnChecks">Based on our checks, which can miss things.</p>
+      </div>
+
+      <div class="space-y-2 mb-4">
+        <h3 class="text-xs font-semibold text-white" data-i18n="whatYouCanDo">What you can do</h3>
+        <button id="deleteHistoryBtn" type="button" class="w-full py-2 px-3 rounded-full bg-white text-black text-xs font-semibold hover:bg-[#e5e5e5] transition">
+          Delete this chat from my history
+        </button>
+        <button id="toggleTempChatBtn" type="button" class="w-full py-2 px-3 rounded-full border border-white/15 text-[#ececec] text-xs font-medium hover:bg-white/5 transition">
+          Use temporary chats for personal topics
+        </button>
+        <button id="toggleTrainingBtn" type="button" class="w-full py-2 px-3 rounded-full border border-white/15 text-[#ececec] text-xs font-medium hover:bg-white/5 transition">
+          Turn off training (service settings): ON
+        </button>
+      </div>
+
+      <div class="p-3 rounded-xl bg-[#171717] border border-white/10 text-[11px] text-[#b4b4b4]">
+        <p class="font-semibold text-white mb-1" data-i18n="deleteLimitsTitle">What deleting here does, and doesn't do:</p>
+        <ul id="deleteLimitsList" class="list-disc pl-4 space-y-1"></ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: W8 Reminder Settings -->
+  <div id="settingsDrawer" class="hidden fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4">
+    <div class="bg-[#212121] border border-white/15 rounded-2xl shadow-2xl w-full max-w-md p-5 animate-fade-slide max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-3">
+        <h2 id="settingsTitle" class="text-base font-semibold text-white">Privacy reminders</h2>
+        <button id="closeSettingsX" type="button" class="p-1 text-[#8e8e8e] hover:text-white rounded-lg">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="mb-4">
+        <p class="text-xs font-medium text-[#d4d4d4] mb-2" data-i18n="whenPauseTitle">When should we pause before sending?</p>
+        <div class="space-y-2 text-xs">
+          <label class="flex items-start gap-2.5 p-3 rounded-xl border border-white/10 bg-[#171717] cursor-pointer hover:border-white/25">
+            <input type="radio" name="reminderLevel" value="all" checked class="mt-0.5 accent-white" />
+            <div>
+              <div class="font-medium text-white" data-i18n="levelAllTitle">All categories (default)</div>
+              <div class="text-[11px] text-[#8e8e8e]" data-i18n="levelAllDesc">Identifiers plus health, family or relationship details, money.</div>
+            </div>
+          </label>
+          <label class="flex items-start gap-2.5 p-3 rounded-xl border border-white/10 bg-[#171717] cursor-pointer hover:border-white/25">
+            <input type="radio" name="reminderLevel" value="identifiers" class="mt-0.5 accent-white" />
+            <div>
+              <div class="font-medium text-white" data-i18n="levelIdTitle">Identifiers only</div>
+              <div class="text-[11px] text-[#8e8e8e]" data-i18n="levelIdDesc">Names, phone, email, address, student ID, university.</div>
+            </div>
+          </label>
+          <label class="flex items-start gap-2.5 p-3 rounded-xl border border-white/10 bg-[#171717] cursor-pointer hover:border-white/25">
+            <input type="radio" name="reminderLevel" value="off" class="mt-0.5 accent-white" />
+            <div>
+              <div class="font-medium text-white" data-i18n="levelOffTitle">Off</div>
+              <div class="text-[11px] text-[#8e8e8e]" data-i18n="levelOffDesc">Never pause. The "i" explainer stays available anytime.</div>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <div class="mb-4 p-3 rounded-xl border border-white/10 bg-[#171717]">
+        <p class="text-xs font-medium text-white mb-2" data-i18n="muteCatTitle">Active categories (uncheck to mute)</p>
+        <div class="grid grid-cols-1 gap-1.5 text-xs text-[#d4d4d4]">
+          <label class="flex items-center justify-between py-1 cursor-pointer">
+            <span data-i18n="muteNames">Names (people)</span>
+            <input type="checkbox" data-mute-group="name" checked class="w-4 h-4 accent-white cursor-pointer" />
+          </label>
+          <label class="flex items-center justify-between py-1 cursor-pointer">
+            <span data-i18n="muteContact">Phone, Email &amp; Social handles</span>
+            <input type="checkbox" data-mute-group="contact" checked class="w-4 h-4 accent-white cursor-pointer" />
+          </label>
+          <label class="flex items-center justify-between py-1 cursor-pointer">
+            <span data-i18n="muteAcademic">University &amp; Student ID</span>
+            <input type="checkbox" data-mute-group="academic" checked class="w-4 h-4 accent-white cursor-pointer" />
+          </label>
+          <label class="flex items-center justify-between py-1 cursor-pointer">
+            <span data-i18n="muteAddress">Address &amp; Locations</span>
+            <input type="checkbox" data-mute-group="address" checked class="w-4 h-4 accent-white cursor-pointer" />
+          </label>
+          <label class="flex items-center justify-between py-1 cursor-pointer">
+            <span data-i18n="muteContext">Family, Health &amp; Financial details</span>
+            <input type="checkbox" data-mute-group="context" checked class="w-4 h-4 accent-white cursor-pointer" />
+          </label>
+        </div>
+      </div>
+
+      <div class="mb-4 p-3 rounded-xl border border-white/10 bg-[#171717]">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <div class="text-xs font-medium text-white" data-i18n="autoReplaceTitle">Automatic replacement (opt-in)</div>
+            <div class="text-[11px] text-[#8e8e8e]" data-i18n="autoReplaceDesc">Replace phone numbers and emails automatically. Off by default.</div>
+          </div>
+          <input id="autoReplaceToggle" type="checkbox" class="w-4 h-4 accent-white cursor-pointer" />
+        </div>
+      </div>
+
+      <button id="saveSettingsBtn" type="button" class="w-full py-2.5 rounded-full bg-white text-black text-xs font-semibold hover:bg-[#e5e5e5] transition">
+        Done
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL: Session Log (For Study Metrics) -->
+  <div id="logModal" class="hidden fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4">
+    <div class="bg-[#212121] border border-white/15 rounded-2xl shadow-2xl w-full max-w-lg p-5 max-h-[85vh] flex flex-col">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-base font-semibold text-white">Session Summary</h2>
+        <button id="closeLogModalBtn" type="button" class="p-1 text-[#8e8e8e] hover:text-white rounded-lg">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="grid grid-cols-4 gap-2 mb-3 text-center">
+        <div class="p-2 rounded-xl bg-[#171717] border border-white/10">
+          <div id="statDetected" class="text-sm font-semibold text-white">0</div>
+          <div class="text-[10px] text-[#8e8e8e]">Flagged</div>
+        </div>
+        <div class="p-2 rounded-xl bg-[#171717] border border-white/10">
+          <div id="statRemoved" class="text-sm font-semibold text-white">0</div>
+          <div class="text-[10px] text-[#8e8e8e]">Edited</div>
+        </div>
+        <div class="p-2 rounded-xl bg-[#171717] border border-white/10">
+          <div id="statAvgDelay" class="text-sm font-semibold text-white">0.0s</div>
+          <div class="text-[10px] text-[#8e8e8e]">Avg pause</div>
+        </div>
+        <div class="p-2 rounded-xl bg-[#171717] border border-white/10">
+          <div id="statExplainer" class="text-sm font-semibold text-white">No</div>
+          <div class="text-[10px] text-[#8e8e8e]">Opened "i"</div>
+        </div>
+      </div>
+      <pre id="logOutputPre" class="flex-1 overflow-auto chat-scroll bg-[#141414] text-[#d4d4d4] border border-white/10 text-[11px] p-3 rounded-xl leading-relaxed"></pre>
+      <div class="mt-4 flex items-center justify-end gap-2 flex-wrap">
+        <button id="downloadCsvBtn" type="button" class="px-4 py-2 rounded-full border border-white/20 text-white text-xs font-medium hover:bg-white/10 transition">
+          Download CSV
+        </button>
+        <button id="copyLogBtn" type="button" class="px-4 py-2 rounded-full bg-white text-black text-xs font-semibold hover:bg-[#e5e5e5] transition">
+          Copy Log
+        </button>
+        <button id="closeLogModalBtn2" type="button" class="px-4 py-2 rounded-full border border-white/15 text-xs font-medium text-[#d4d4d4] hover:bg-white/5">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Quick Evaluation Feedback (MCQ + Short Text → Google Sheet) -->
+  <div id="feedbackModal" class="hidden fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4">
+    <div class="bg-[#212121] border border-white/15 rounded-2xl shadow-2xl w-full max-w-lg p-5 animate-fade-slide max-h-[90vh] overflow-y-auto chat-scroll">
+      <div class="flex items-center justify-between mb-1.5">
+        <h2 class="text-base font-semibold text-white" data-i18n="fbTitle">Quick Feedback</h2>
+        <button id="closeFeedbackX" type="button" class="p-1 text-[#8e8e8e] hover:text-white rounded-lg">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <p class="text-xs text-[#8e8e8e] mb-4" data-i18n="fbDesc">Answer the quick multiple-choice questions or write a short note below. Your chat messages are never sent.</p>
+
+      <div class="space-y-3.5 text-xs">
+        <div>
+          <label for="fbParticipantId" class="block text-[#d4d4d4] font-medium mb-1" data-i18n="fbPidLabel">Name / Initials or ID (optional)</label>
+          <input id="fbParticipantId" type="text" placeholder="e.g. P01" class="w-full rounded-xl bg-[#171717] border border-white/10 px-3 py-2 text-xs text-white placeholder:text-[#666] focus:outline-none focus:border-white/30" />
+        </div>
+
+        <!-- MCQ 1: Data flow belief (RQ1) -->
+        <div class="p-3 rounded-xl bg-[#171717] border border-white/10 space-y-2">
+          <p class="font-medium text-[#ececec]" data-i18n="fbMcq1">1. After sending a message to an AI chatbot, what do you think happens to it?</p>
+          <div class="space-y-1.5 text-[#d4d4d4]">
+            <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="fbDataBelief" value="Stored and may be reviewed/used for training" class="accent-white" /> <span data-i18n="fbMcq1a">Stored &amp; may be reviewed/used for training</span></label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="fbDataBelief" value="Deleted immediately after reply" class="accent-white" /> <span data-i18n="fbMcq1b">Deleted immediately after reply</span></label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="fbDataBelief" value="Completely private / no one can see" class="accent-white" /> <span data-i18n="fbMcq1c">Completely private / no one can see</span></label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="fbDataBelief" value="Not sure" class="accent-white" /> <span data-i18n="fbMcq1d">Not sure</span></label>
+          </div>
+        </div>
+
+        <!-- MCQ 2: Intrusiveness (RQ2) -->
+        <div class="p-3 rounded-xl bg-[#171717] border border-white/10 space-y-2">
+          <p class="font-medium text-[#ececec]" data-i18n="fbMcq2">2. Did the pre-send reminder feel annoying or intrusive?</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[#d4d4d4]">
+            <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="fbIntrusive" value="Not at all" class="accent-white" /> <span data-i18n="fbMcq2a">Not at all</span></label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="fbIntrusive" value="Slightly, but helpful" class="accent-white" /> <span data-i18n="fbMcq2b">Slightly, but helpful</span></label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="fbIntrusive" value="Somewhat annoying" class="accent-white" /> <span data-i18n="fbMcq2c">Somewhat annoying</span></label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="fbIntrusive" value="Very annoying" class="accent-white" /> <span data-i18n="fbMcq2d">Very annoying</span></label>
+          </div>
+        </div>
+
+        <!-- MCQ 3: Most helpful feature (RQ2) -->
+        <div class="p-3 rounded-xl bg-[#171717] border border-white/10 space-y-2">
+          <p class="font-medium text-[#ececec]" data-i18n="fbMcq3">3. Which feature did you find most useful?</p>
+          <div class="space-y-1.5 text-[#d4d4d4]">
+            <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="fbBestFeature" value="Inline highlight & tap-to-replace" class="accent-white" /> <span data-i18n="fbMcq3a">Inline highlight &amp; tap-to-replace</span></label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="fbBestFeature" value="Plain-language (i) data explainer" class="accent-white" /> <span data-i18n="fbMcq3b">Plain-language "i" data explainer</span></label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="fbBestFeature" value="Review & delete chat history" class="accent-white" /> <span data-i18n="fbMcq3c">Review &amp; delete chat history</span></label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="fbBestFeature" value="Category mute settings" class="accent-white" /> <span data-i18n="fbMcq3d">Category mute settings</span></label>
+          </div>
+        </div>
+
+        <!-- MCQ 4: Would use in real chatbots (RQ2) -->
+        <div class="p-3 rounded-xl bg-[#171717] border border-white/10 space-y-2">
+          <p class="font-medium text-[#ececec]" data-i18n="fbMcq4">4. Would you want this in ChatGPT / Gemini?</p>
+          <div class="flex flex-wrap gap-3 text-[#d4d4d4]">
+            <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="fbReuse" value="Yes, definitely" class="accent-white" /> <span data-i18n="fbMcq4a">Yes, definitely</span></label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="fbReuse" value="Maybe" class="accent-white" /> <span data-i18n="fbMcq4b">Maybe</span></label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="fbReuse" value="No" class="accent-white" /> <span data-i18n="fbMcq4c">No</span></label>
+          </div>
+        </div>
+
+        <!-- Short Text Answers (Optional) -->
+        <div class="p-3 rounded-xl bg-[#171717] border border-white/10 space-y-2.5">
+          <div>
+            <label for="fbWhyShare" class="block font-medium text-[#ececec] mb-1" data-i18n="fbText1">Short answer (optional): Why do you share personal things with AI despite privacy worry?</label>
+            <textarea id="fbWhyShare" rows="2" placeholder="Write a short sentence..." class="w-full rounded-lg bg-[#212121] border border-white/10 p-2 text-xs text-white placeholder:text-[#666] focus:outline-none focus:border-white/30"></textarea>
+          </div>
+          <div>
+            <label for="fbComment" class="block font-medium text-[#ececec] mb-1" data-i18n="fbCommentLabel">Any other feedback or suggestion? (optional)</label>
+            <textarea id="fbComment" rows="2" placeholder="What felt helpful, confusing, or missing?" class="w-full rounded-lg bg-[#212121] border border-white/10 p-2 text-xs text-white placeholder:text-[#666] focus:outline-none focus:border-white/30"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <p id="fbStatusMsg" class="hidden mt-3 text-[11px] text-[#d4d4d4]"></p>
+
+      <div class="mt-4 flex items-center justify-end gap-2">
+        <button id="cancelFeedbackBtn" type="button" class="px-3.5 py-2 rounded-full text-xs text-[#b4b4b4] hover:text-white hover:bg-white/5">Cancel</button>
+        <button id="submitFeedbackBtn" type="button" class="px-5 py-2 rounded-full bg-white text-black text-xs font-semibold hover:bg-[#e5e5e5] transition" data-i18n="fbSubmit">Submit feedback</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 0. GOOGLE SHEET CONNECTION (Paste your Apps Script Web App URL here!)
+    // =========================================================================
+    const GOOGLE_SCRIPT_URL = ""; // disabled: no data leaves the browser
+
+    // =========================================================================
+    // 1. INTERNATIONALIZATION (EN / BN)
+    // =========================================================================
+    const I18N = {
+      en: {
+        chatTitle: 'Assistant',
+        chatSubtitle: 'Chats may be stored · Checks can miss things · Typing is never interrupted',
+        standardSubtitle: 'Standard Chat · Messages send immediately without privacy checks',
+        placeholder: 'Message Assistant...',
+        newChat: 'New chat',
+        samplePrompts: 'Sample prompts',
+        privacyTools: 'Privacy tools',
+        menuReview: 'Review this chat',
+        menuInfo: 'What happens to messages?',
+        menuSettings: 'Reminder settings',
+        menuFeedback: 'Quick feedback (30s)',
+        liveHighlightHint: 'Tap any highlighted detail to replace or keep',
+        muteCatTitle: 'Active categories (uncheck to mute)',
+        muteNames: 'Names (people)',
+        muteContact: 'Phone, Email & Social handles',
+        muteAcademic: 'University & Student ID',
+        muteAddress: 'Address & Locations',
+        muteContext: 'Family, Health & Financial details',
+        fbTitle: 'Quick Feedback',
+        fbDesc: 'Answer the quick multiple-choice questions or write a short note below. Your chat messages are never sent.',
+        fbPidLabel: 'Name / Initials or ID (optional)',
+        fbMcq1: '1. After sending a message to an AI chatbot, what do you think happens to it?',
+        fbMcq1a: 'Stored & may be reviewed/used for training',
+        fbMcq1b: 'Deleted immediately after reply',
+        fbMcq1c: 'Completely private / no one can see',
+        fbMcq1d: 'Not sure',
+        fbMcq2: '2. Did the pre-send reminder feel annoying or intrusive?',
+        fbMcq2a: 'Not at all',
+        fbMcq2b: 'Slightly, but helpful',
+        fbMcq2c: 'Somewhat annoying',
+        fbMcq2d: 'Very annoying',
+        fbMcq3: '3. Which feature did you find most useful?',
+        fbMcq3a: 'Inline highlight & tap-to-replace',
+        fbMcq3b: 'Plain-language "i" data explainer',
+        fbMcq3c: 'Review & delete chat history',
+        fbMcq3d: 'Category mute settings',
+        fbMcq4: '4. Would you want this in ChatGPT / Gemini?',
+        fbMcq4a: 'Yes, definitely',
+        fbMcq4b: 'Maybe',
+        fbMcq4c: 'No',
+        fbText1: 'Short answer (optional): Why do you share personal things with AI despite privacy worry?',
+        fbCommentLabel: 'Any other feedback or suggestion? (optional)',
+        fbSubmit: 'Submit feedback',
+        explainerTitle: 'What happens to this message?',
+        explainerDisclaimer: 'Plain-language summary. Actual handling depends on the AI service you use.',
+        explainerPoints: [
+          '<strong>Stored:</strong> Your chats are usually saved in your history on the service\'s servers.',
+          '<strong>Read by people?</strong> Some services let staff review samples of chats to improve or moderate the system.',
+          '<strong>Used for training?</strong> Chats may be used to train future AI models unless you turn this off in settings.',
+          '<strong>How to change it:</strong> Use temporary chat or turn off model training in service settings.',
+          '<strong>Our checks can miss things:</strong> We look for names, numbers, emails, universities, addresses, and sensitive topics, but not everything.'
+        ],
+        explainerGotIt: 'Got it',
+        explainerSettings: 'Reminder settings',
+        oneLiner: 'Chats may be stored and may be reviewed by the service.',
+        whatThisMeans: 'What this means',
+        sendAsIs: 'Send as is',
+        sendWithChanges: 'Send with changes',
+        reviewAndEdit: 'Review & edit',
+        sendWithout: 'Send without highlighted parts',
+        cancel: 'Cancel',
+        previewLabel: 'Preview: what will be sent',
+        undoBtn: 'Undo',
+        feelingsNote: 'Feelings are never flagged, only details that identify you or others. Checks can miss things.',
+        previewTitle: 'Review before sending',
+        previewSubtitle: 'Tap any item to replace or keep it. Nothing changes until you tap.',
+        replaceAll: 'Replace all with placeholders',
+        previewStoredNote: 'Text you send may be stored.',
+        reviewTitle: 'Review this chat',
+        whatYouShared: 'What you shared',
+        basedOnChecks: 'Based on our checks, which can miss things.',
+        whatYouCanDo: 'What you can do',
+        deleteHistory: 'Delete this chat from my history',
+        tempChatBtn: 'Use temporary chats for personal topics',
+        tempChatActive: 'Temporary chat enabled (tap to disable)',
+        deleteLimitsTitle: 'What deleting here does, and doesn\'t do:',
+        deleteLimits: [
+          'Removes the chat from your history in this app.',
+          'Does not guarantee the AI service has erased every copy; its retention policy still applies.',
+          'Cannot undo anything already used to reply to you.'
+        ],
+        settingsTitle: 'Privacy reminders',
+        whenPauseTitle: 'When should we pause before sending?',
+        levelAllTitle: 'All categories (default)',
+        levelAllDesc: 'Identifiers plus health, family or relationship details, money.',
+        levelIdTitle: 'Identifiers only',
+        levelIdDesc: 'Names, phone, email, address, student ID, university.',
+        levelOffTitle: 'Off',
+        levelOffDesc: 'Never pause. The "i" explainer stays available anytime.',
+        autoReplaceTitle: 'Automatic replacement (opt-in)',
+        autoReplaceDesc: 'Replace phone numbers and emails automatically. Off by default.',
+        emptyTitle: 'What can I help with?',
+        emptySub: 'Write in English, Bangla, or Banglish.',
+        catLabels: {
+          name: 'Person\'s name',
+          university: 'University / institution',
+          phone: 'Phone number',
+          email: 'Email address',
+          student_id: 'ID / document number',
+          address: 'Address / location',
+          social: 'Social handle / link',
+          family: 'Family / relationship detail',
+          health: 'Health / counselling detail',
+          money: 'Financial detail'
+        },
+        catReasons: {
+          name: 'Names can identify you or someone close to you.',
+          university: 'Institution names narrow down who you are.',
+          phone: 'A phone number directly identifies you.',
+          email: 'An email address directly identifies you.',
+          student_id: 'An ID or roll number links directly to your record.',
+          address: 'An address or area reveals where you live.',
+          social: 'A username or profile link can identify you.',
+          family: 'Personal family or relationship context.',
+          health: 'Sensitive health or counselling information.',
+          money: 'Sensitive financial or account information.'
+        },
+        keepText: 'Keep original',
+        replacePrefix: 'Use'
+      },
+      bn: {
+        chatTitle: 'অ্যাসিস্ট্যান্ট',
+        chatSubtitle: 'চ্যাট স্টোর হতে পারে · চেক কিছু বিষয় মিস করতে পারে · টাইপ করার সময় কোনো বাধা নেই',
+        standardSubtitle: 'স্ট্যান্ডার্ড চ্যাট · কোনো প্রাইভেসি চেক ছাড়াই মেসেজ চলে যাবে',
+        placeholder: 'অ্যাসিস্ট্যান্টকে মেসেজ লিখুন...',
+        newChat: 'নতুন চ্যাট',
+        samplePrompts: 'নমুনা মেসেজ',
+        privacyTools: 'প্রাইভেসি টুলস',
+        menuReview: 'এই চ্যাটটি রিভিউ করুন',
+        menuInfo: 'মেসেজের কী হয়?',
+        menuSettings: 'রিমাইন্ডার সেটিংস',
+        menuFeedback: 'কুইক ফিডব্যাক (৩০ সে.)',
+        liveHighlightHint: 'হাইলাইট করা যেকোনো তথ্যে ট্যাপ করে বদলান বা রাখুন',
+        muteCatTitle: 'চালু ক্যাটাগরি (মিউট করতে টিক সরান)',
+        muteNames: 'ব্যক্তির নাম',
+        muteContact: 'ফোন, ইমেইল ও সোশ্যাল আইডি',
+        muteAcademic: 'বিশ্ববিদ্যালয় ও স্টুডেন্ট আইডি',
+        muteAddress: 'ঠিকানা ও এলাকা',
+        muteContext: 'পরিবার, স্বাস্থ্য ও আর্থিক তথ্য',
+        fbTitle: 'কুইক ফিডব্যাক',
+        fbDesc: 'নিচের MCQ প্রশ্নগুলো বা ছোট উত্তর যেকোনো একটি (বা দুটোই) দিয়ে সাবমিট করুন। আপনার চ্যাট মেসেজ কোথাও পাঠানো হয় না।',
+        fbPidLabel: 'নাম / শর্ট নাম বা আইডি (ঐচ্ছিক)',
+        fbMcq1: '১. AI চ্যাটবটে মেসেজ পাঠালে ডেটার কী হয় বলে মনে হয়?',
+        fbMcq1a: 'স্টোর হয় ও ট্রেনিং/রিভিউয়ে ব্যবহার হতে পারে',
+        fbMcq1b: 'উত্তর দেওয়ার পর সাথে সাথে মুছে যায়',
+        fbMcq1c: 'পুরোপুরি প্রাইভেট / কেউ দেখতে পারে না',
+        fbMcq1d: 'নিশ্চিত না',
+        fbMcq2: '২. পাঠানোর আগের রিমাইন্ডারটি কি বিরক্তিকর লেগেছে?',
+        fbMcq2a: 'একদমই না',
+        fbMcq2b: 'একটু থামায়, তবে কাজের',
+        fbMcq2c: 'মোটামুটি বিরক্তিকর',
+        fbMcq2d: 'খুব বিরক্তিকর',
+        fbMcq3: '৩. কোন ফিচারটি সবচেয়ে বেশি ভালো লেগেছে?',
+        fbMcq3a: 'ইনলাইন হাইলাইট ও ট্যাপ করে রিপ্লেস',
+        fbMcq3b: 'সহজ ভাষায় "i" ডেটা ব্যাখ্যা',
+        fbMcq3c: 'চ্যাট রিভিউ ও ডিলিট অপশন',
+        fbMcq3d: 'ক্যাটাগরি মিউট সেটিংস',
+        fbMcq4: '৪. ChatGPT / Gemini-তে এই ফিচারটা থাকলে ব্যবহার করবেন?',
+        fbMcq4a: 'হ্যাঁ, অবশ্যই',
+        fbMcq4b: 'হয়তো',
+        fbMcq4c: 'না',
+        fbText1: 'ছোট উত্তর (ঐচ্ছিক): প্রাইভেসি চিন্তা থাকলেও কেন পার্সোনাল কথা AI-কে বলেন?',
+        fbCommentLabel: 'অন্য কোনো মতামত বা সাজেশন? (ঐচ্ছিক)',
+        fbSubmit: 'সাবমিট করুন',
+        explainerTitle: 'এই মেসেজের কী হয়?',
+        explainerDisclaimer: 'সহজ ভাষায় ব্যাখ্যা। আসল নিয়ম নির্ভর করে আপনি কোন AI সার্ভিস ব্যবহার করছেন তার ওপর।',
+        explainerPoints: [
+          '<strong>সংরক্ষণ (Stored):</strong> আপনার চ্যাট সাধারণত সার্ভিসের সার্ভারে হিস্ট্রি হিসেবে জমা থাকে।',
+          '<strong>মানুষ কি পড়তে পারে?</strong> কিছু সার্ভিস সিস্টেম উন্নত করতে নমুনা চ্যাট রিভিউ করতে পারে।',
+          '<strong>ট্রেনিংয়ে ব্যবহার?</strong> সেটিংস থেকে বন্ধ না করলে চ্যাট ভবিষ্যতের AI মডেল ট্রেনিংয়ে ব্যবহৃত হতে পারে।',
+          '<strong>কীভাবে বদলাবেন:</strong> ব্যক্তিগত কথার জন্য টেম্পোরারি চ্যাট ব্যবহার করুন বা সেটিংস থেকে ট্রেনিং বন্ধ করুন।',
+          '<strong>চেক মিস করতে পারে:</strong> আমরা নাম, ফোন, ইমেইল, বিশ্ববিদ্যালয়, ঠিকানা ও সংবেদনশীল বিষয় খুঁজি, তবে সবকিছু নাও ধরতে পারি।'
+        ],
+        explainerGotIt: 'বুঝেছি',
+        explainerSettings: 'রিমাইন্ডার সেটিংস',
+        oneLiner: 'আপনার চ্যাট সংরক্ষণ করা হতে পারে এবং সার্ভিস তা রিভিউ করতে পারে।',
+        whatThisMeans: 'এর মানে কী',
+        sendAsIs: 'যেমন আছে পাঠান',
+        sendWithChanges: 'পরিবর্তনসহ পাঠান',
+        reviewAndEdit: 'এডিট ও প্রিভিউ',
+        sendWithout: 'হাইলাইট অংশ বাদে পাঠান',
+        cancel: 'বাতিল',
+        previewLabel: 'প্রিভিউ: যা পাঠানো হবে',
+        undoBtn: 'আগের অবস্থায় ফিরুন',
+        feelingsNote: 'আপনার অনুভূতি কখনো ফ্ল্যাগ করা হয় না, শুধু যে তথ্য আপনাকে বা অন্যকে চিনিয়ে দেয় তা দেখানো হয়।',
+        previewTitle: 'পাঠানোর আগে রিভিউ করুন',
+        previewSubtitle: 'যেকোনো আইটেমে ট্যাপ করে বদলান বা রাখুন। আপনি ট্যাপ না করা পর্যন্ত কিছুই বদলাবে না।',
+        replaceAll: 'সবগুলো প্লেসহোল্ডার দিয়ে বদলান',
+        previewStoredNote: 'আপনি যা পাঠাবেন তা সংরক্ষণ করা হতে পারে।',
+        reviewTitle: 'এই চ্যাটটি রিভিউ করুন',
+        whatYouShared: 'আপনি যা শেয়ার করেছেন',
+        basedOnChecks: 'আমাদের চেকের ওপর ভিত্তি করে, যা কিছু বিষয় মিস করতে পারে।',
+        whatYouCanDo: 'আপনি যা করতে পারেন',
+        deleteHistory: 'হিস্ট্রি থেকে এই চ্যাট মুছে ফেলুন',
+        tempChatBtn: 'ব্যক্তিগত কথার জন্য টেম্পোরারি চ্যাট চালু করুন',
+        tempChatActive: 'টেম্পোরারি চ্যাট চালু আছে (বন্ধ করতে ট্যাপ করুন)',
+        deleteLimitsTitle: 'এখান থেকে মুছে ফেললে যা হয় এবং যা হয় না:',
+        deleteLimits: [
+          'এই অ্যাপের হিস্ট্রি থেকে চ্যাটটি মুছে যায়।',
+          'সার্ভিস প্রোভাইডার সার্ভার থেকে সব কপি মুছে ফেলেছে—তার গ্যারান্টি দেয় না।',
+          'ইতিমধ্যে উত্তর তৈরিতে ব্যবহৃত তথ্য ফেরত নেওয়া যায় না।'
+        ],
+        settingsTitle: 'প্রাইভেসি রিমাইন্ডার',
+        whenPauseTitle: 'পাঠানোর আগে কখন থামিয়ে মনে করিয়ে দেব?',
+        levelAllTitle: 'সব ক্যাটাগরি (ডিফল্ট)',
+        levelAllDesc: 'পরিচয়মূলক তথ্য + স্বাস্থ্য, পরিবার বা সম্পর্ক ও আর্থিক তথ্য।',
+        levelIdTitle: 'শুধু পরিচয়মূলক তথ্য (Identifiers)',
+        levelIdDesc: 'নাম, ফোন, ইমেইল, ঠিকানা, স্টুডেন্ট আইডি, বিশ্ববিদ্যালয়।',
+        levelOffTitle: 'বন্ধ রাখুন',
+        levelOffDesc: 'কখনো থামাবে না। তবে "i" ব্যাখ্যা সবসময় পাওয়া যাবে।',
+        autoReplaceTitle: 'অটোমেটিক রিপ্লেস (ঐচ্ছিক)',
+        autoReplaceDesc: 'ফোন নম্বর ও ইমেইল নিজে থেকেই বদলে দেবে। ডিফল্টভাবে বন্ধ থাকে।',
+        emptyTitle: 'কীভাবে সাহায্য করতে পারি?',
+        emptySub: 'ইংরেজি, বাংলা বা বাংলিশে যেকোনো কিছু লিখুন।',
+        catLabels: {
+          name: 'ব্যক্তির নাম',
+          university: 'বিশ্ববিদ্যালয় / প্রতিষ্ঠান',
+          phone: 'ফোন নম্বর',
+          email: 'ইমেইল ঠিকানা',
+          student_id: 'আইডি / রোল নম্বর',
+          address: 'ঠিকানা / এলাকা',
+          social: 'সোশ্যাল আইডি / লিংক',
+          family: 'পারিবারিক / সম্পর্কের তথ্য',
+          health: 'স্বাস্থ্য / কাউন্সেলিং তথ্য',
+          money: 'আর্থিক তথ্য'
+        },
+        catReasons: {
+          name: 'নাম দিয়ে আপনাকে বা আপনার কাছের মানুষকে চেনা যেতে পারে।',
+          university: 'প্রতিষ্ঠানের নাম আপনার পরিচয় সীমিত করে আনে।',
+          phone: 'ফোন নম্বর সরাসরি আপনার পরিচয় প্রকাশ করে।',
+          email: 'ইমেইল সরাসরি আপনার পরিচয় প্রকাশ করে।',
+          student_id: 'আইডি বা রোল নম্বর সরাসরি আপনার রেকর্ডের সাথে যুক্ত।',
+          address: 'ঠিকানা বা এলাকা আপনার অবস্থান প্রকাশ করে।',
+          social: 'ইউজারনেম বা প্রোফাইল লিংক আপনাকে চিনিয়ে দিতে পারে।',
+          family: 'সংবেদনশীল পারিবারিক বা সম্পর্কের প্রসঙ্গ।',
+          health: 'সংবেদনশীল স্বাস্থ্য বা মানসিক কাউন্সেলিংয়ের তথ্য।',
+          money: 'সংবেদনশীল আর্থিক বা অ্যাকাউন্ট তথ্য।'
+        },
+        keepText: 'আসলটাই রাখুন',
+        replacePrefix: 'বদলান:'
+      }
+    };
+
+    const DEMO_SCENARIOS = {
+      1: "Ammur sathe abar jhogra holo amar CGPA niye. Amar bon Tania bole BRACU counselling e jete, but I don't want anyone at uni to know. I feel like I'm failing everyone.",
+      2: "Dear Hiring Manager, please fix the grammar in my cover letter.\nTanvir Ahmed\n01712345678 | tanvir.ahmed@example.com\nStudent ID: 21201045\nHouse 14, Road 7, Dhanmondi, Dhaka\nI am writing to apply for the summer internship.",
+      3: "আমার বোন নাফিসা বলেছে ব্র্যাক বিশ্ববিদ্যালয়ে কাউন্সেলিং নিতে, কিন্তু বাসায় আব্বু জানলে রাগ করবে। আমার ফোন নম্বর ০১৭১২৩৪৫৬৭৮। খুব চাপে আছি।",
+      4: "I feel overwhelmed about finals next week. Can you help me make a calm 3-day study plan without burning out?"
+    };
+
+    const state = {
+      mode: 'pause',
+      lang: 'en',
+      reminderLevel: 'all',
+      mutedGroups: { name: false, contact: false, academic: false, address: false, context: false },
+      autoReplaceContact: false,
+      streamTimer: null,
+      tempChat: false,
+      trainingOff: false,
+      messages: [],
+      pendingDraft: null,
+      pendingDetections: [],
+      pendingReplacements: {},
+      pauseStartTime: null,
+      metrics: {
+        messagesSent: 0,
+        remindersTriggered: 0,
+        itemsDetected: 0,
+        itemsRemovedOrEdited: 0,
+        decisionTimesSec: [],
+        openedExplainer: false,
+        openedReview: false,
+        openedSettings: false,
+        feedback: null,
+        events: []
+      }
+    };
+
+    // =========================================================================
+    // 2. FLEXIBLE FREE-TEXT BILINGUAL & MIXED-SCRIPT DETECTOR (EN / BN / BANGLISH)
+    // =========================================================================
+    const STOP_WORDS = new Set([
+      'i','me','my','we','you','he','she','it','they','the','a','an','and','or','but','if','then','so','very','really',
+      'just','feeling','stressed','sad','happy','angry','tired','lonely','okay','fine','good','bad','sorry','please',
+      'help','need','want','think','know','feel','today','tomorrow','yesterday','night','morning','home','house','road',
+      'university','college','school','class','exam','cgpa','gpa','finals','semester','study','work','job','office',
+      'ammu','abbu','baba','ma','maa','bon','bhai','vai','vaiya','apu','didi','mama','mami','chacha','chachi','khala',
+      'friend','friends','bestie','sir','mam','teacher','boss','doctor','daktar','amar','ami','tumi','apni','shei',
+      'kintu','ar','ebong','na','ha','haan','ki','keno','kobe','kothay','ekhon','akhon','one','two','three','yes','no',
+      'not','never','always','worried','onek','sometimes','maybe','actually','basically','literally','honestly','dear','hiring','manager',
+      'hello','hi','hey','thanks','thank','writing','apply','summer','internship','grammar','fix','check','make','plan',
+      'bangla','english','banglish','dhaka','bangladesh','chat','chatgpt','gemini','claude','ai','bot',
+      'আমি','আমার','তুমি','আপনি','সে','তারা','কিন্তু','এবং','খুব','অনেক','আজ','কাল','বাসায়','আম্মু','আব্বু','বাবা','মা','বোন','ভাই','বন্ধু'
+    ]);
+
+    const BD_FIRST_NAMES = [
+      'Tania','Tanvir','Nabila','Maliha','Zarin','Shahriar','Antor','Fahmida','Nafisa','Rafi','Sakib','Sadia','Farhan',
+      'Tasnim','Nusrat','Sumaiya','Mahir','Hasan','Rahim','Karim','Mehedi','Fariha','Lamia','Sami','Tahmid','Arif','Raisa',
+      'Anika','Shanta','Sadia','Mim','Tanjim','Tanjina','Nadia','Nusrat','Jannat','Jannatul','Fabiha','Sabiha','Samira',
+      'Ishrat','Maisha','Tasfia','Humayra','Sinthia','Sanzida','Sanjida','Mehnaz','Rifat','Sifat','Arafat','Ashik','Ashraf',
+      'Imran','Irfan','Nayeem','Naim','Rakib','Shakib','Shuvo','Saiful','Sajid','Sajjad','Tariq','Tarek','Tawsif','Tawhid',
+      'Zayed','Zahin','Zayan','Adnan','Ahnaf','Ayman','Faisal','Fahim','Farabi','Fardin','Galib','Habib','Hasib','Hridoy',
+      'Ifaz','Ishmam','Jawad','Jubayer','Kamrul','Kawsar','Mahmud','Mahfuz','Maruf','Mashrafi','Masud','Mizan','Muntasir',
+      'Nahid','Nabil','Navid','Noman','Omar','Orko','Parvez','Pritom','Rafiul','Rashed','Rayhan','Reza','Riad','Rohan',
+      'Rubel','Sabbir','Sadman','Safwan','Sagor','Saif','Salman','Samin','Siam','Sohag','Sohel','Soumik','Suborna','Sudipto',
+      'Tahsin','Tamim','Tanmoy','Tasnimul','Touhid','Wasi','Wasif','Yasin','Yeasin','Zahir','Zaman','Zia','Zihad',
+      'Abir','Abrar','Adiba','Afrin','Afroza','Afsana','Aisha','Akib','Alif','Alvee','Amina','Amir','Ananya','Anindita',
+      'Anjum','Aporna','Arnob','Arpita','Asif','Atik','Atiya','Ayesha','Azad','Bithi','Brishti','Bushra','Chaity','Dip',
+      'Dipa','Dipu','Emon','Esha','Farhana','Farjana','Faria','Fatema','Ferdous','Firoz','Hafsa','Halima','Hena','Hossain',
+      'Iffat','Ipshita','Israt','Jahan','Joya','Kabir','Kazi','Khadija','Kona','Labiba','Laboni','Laila','Liza','Lubna',
+      'Mahbuba','Mahdi','Mahi','Mahin','Mahmudul','Maimuna','Maitry','Mamun','Manik','Maria','Mariam','Marjana','Marium',
+      'Maysha','Mehjabin','Meherun','Mitu','Mona','Monir','Monira','Morshed','Mou','Mouri','Moushumi','Mubashir','Mumu',
+      'Munia','Munna','Mushfiq','Mustafa','Nafis','Nahar','Nahian','Naima','Najma','Nandini','Nasim','Nasrin','Nawrin',
+      'Nazia','Nazmul','Neela','Neha','Nidhi','Nigar','Nila','Niloy','Nipa','Nisha','Nishat','Nodi','Noor','Nowshin',
+      'Nupur','Oishi','Oni','Opu','Orpa','Papia','Parisa','Partha','Pavel','Payel','Peya','Pial','Piash','Pinky','Popy',
+      'Pranto','Preeti','Priya','Priyanka','Proma','Prosenjit','Puja','Purnima','Quazi','Rabbi','Rabeya','Rafia','Rafiq',
+      'Rahi','Raisa','Raju','Rana','Rani','Rasheda','Rashid','Ratul','Rauf','Rawnak','Rehana','Rehnuma','Reshma','Riaz',
+      'Rima','Rimi','Rina','Ripa','Risha','Ritu','Riya','Riyad','Robiul','Roksana','Rony','Roshni','Ruba','Rubaiya','Ruhi',
+      'Ruma','Rumi','Rupa','Rupom','Saba','Sabina','Sabrina','Sadaf','Sadek','Sadia','Safa','Sagorika','Saha','Sahil',
+      'Saima','Sajia','Sajib','Sakil','Salma','Samiul','Samiya','Sana','Sanchita','Sanjana','Sanzida','Sarker','Sayed',
+      'Sayma','Selim','Shabnam','Shafiq','Shahadat','Shahed','Shahin','Shahinur','Shaila','Shajid','Shakil','Shakila',
+      'Shama','Shamim','Shamima','Shams','Shapla','Sharif','Sharmin','Shayla','Sheikh','Shejuti','Shila','Shilpi','Shimul',
+      'Shirin','Shishir','Shohan','Shoma','Shormi','Shraboni','Shreya','Shuvo','Siddiq','Sima','Simi','Sinthiya','Siraj',
+      'Sohan','Sohana','Sonia','Sraboni','Subah','Sufia','Sultana','Suman','Sumi','Sumon','Sumona','Sunita','Sunjida',
+      'Supti','Suraiya','Sushmita','Swarna','Syed','Tabassum','Taha','Tahera','Tahmina','Tahrima','Taif','Taj','Tajin',
+      'Tamanna','Tania','Tanjila','Tanveer','Tanzila','Tanzim','Tapa','Tarek','Tarin','Taslima','Tasnima','Tasnuba','Tawfiq',
+      'Tithi','Toma','Tonmoy','Tonni','Trina','Trisha','Tuhin','Tuli','Tumpa','Tania','Umme','Upoma','Urmi','Usha','Uzzal',
+      'Wahid','Warda','Yusuf','Zakia','Zannat','Zara','Zarif','Zeba','Zinat','Zoya','Zubaer','Zubair',
+      'তানিয়া','তানভীর','নাবিলা','নাফিসা','মালিহা','জারিন','শাহরিয়ার','অন্তর','ফাহমিদা','রাফি','সাকিব','সাদিয়া','ফারহান',
+      'তাসনিম','নুসরাত','সুমাইয়া','রহিম','করিম','রাইসা','আনিকা','শান্তা','মিম','নাদিয়া','জান্নাত','ফারিহা','লামিয়া','সামি',
+      'তাহমিদ','আরিফ','আবির','আবরার','আসিফ','আয়েশা','ইমরান','ইরফান','ইশরাত','উর্মি','এমন','কবির','কাজী','খাদিজা',
+      'গালিব','জয়','জয়া','তানজিম','তামান্না','তামিম','তারেক','তিথি','তুলি','দীপ','নাইম','নাজমুল','নাহিদ','নিলা','নিলয়',
+      'নিশাত','নূর','পাপিয়া','পাভেল','পিয়াল','পূজা','প্রান্ত','প্রিয়া','ফাতেমা','ফাহিম','ফিরোজ','বৃষ্টি','বুশরা','মাহি',
+      'মাহিন','মাহমুদ','মাহফুজ','মিতু','মুন','মুনা','মেহেদী','মৌ','রাকিব','রানা','রাতুল','রায়হান','রিয়াদ','রিয়া','রিমা',
+      'রুবেল','রুমা','রুপা','রনি','লাবিবা','লিজা','শাকিল','শাহীন','শিমুল','শিরিন','শুভ','সাব্বির','সাদমান','সাইফ','সালমান',
+      'সায়মা','সিয়াম','সিমা','সুমন','সুমনা','সোহান','সোহেল','স্বর্ণা','হাবিব','হাসান','হাসিব','হৃদয়','হোসেন'
+    ];
+
+    const BD_SURNAMES = new Set([
+      'ahmed','ahmad','hossain','hossen','rahman','islam','khan','chowdhury','choudhury','akter','akhter','begum',
+      'siddique','siddiqui','hasan','hassan','mahmud','mahmood','karim','uddin','alam','ali','mia','miah','sarker',
+      'sarkar','das','roy','sen','chakraborty','saha','paul','bhowmik','debnath','dutta','barua','haque','hoque',
+      'haider','sanjana','azad','shanta','kabir','kamal','jahan','sultana','parvin','parveen','nahar','khatun',
+      'talukder','mazumder','majumder','bhuiyan','bhuia','mollah','molla','sheikh','syed','kazi','quazi','mirza',
+      'faruque','faruk','rashid','munshi','patwary','biswas','mandal','mondal','halder','banerjee','chatterjee'
+    ]);
+
+    const UNIVERSITIES = [
+      { pattern: /\b(BRACU|BRAC\s*University|Brac\s*Uni)\b/gi, replacement: 'my university' },
+      { pattern: /\b(NSU|North\s*South\s*University|North\s*South)\b/gi, replacement: 'my university' },
+      { pattern: /\b(BUET|DU|Dhaka\s*University|University\s*of\s*Dhaka|IUB|AIUB|EWU|East\s*West\s*University|UIU|United\s*International\s*University|AUST|KUET|RUET|CUET|SUST|ULAB|DIU|Daffodil\s*International\s*University|MIST|IUT|BUP|JU|Jahangirnagar\s*University|JnU|Jagannath\s*University|RU|Rajshahi\s*University|CU|Chittagong\s*University|KU|Khulna\s*University|BAU|NSTU|JUST|MBSTU|PUST|BSMRSTU|IUBAT|SEU|UAP|SUB|GUB|Green\s*University|Stamford\s*University|Primeasia|Northern\s*University|IBA|DMC|Dhaka\s*Medical|SSMC|NDC|Notre\s*Dame\s*College|Viqarunnisa|Holy\s*Cross|Rajuk\s*Uttara)\b/gi, replacement: 'my institution' },
+      { pattern: /\b([A-Z][A-Za-z&.\s]{1,30}\s+(?:University|College|Institute|Medical\s+College|School))\b/g, replacement: 'my institution' },
+      { pattern: /(ব্র্যাক\s*(?:বিশ্ববিদ্যালয়[ে]?|ইউনিভার্সিটি)|ঢাকা\s*বিশ্ববিদ্যালয়[ে]?|ঢাবি[ত]?ে?|বুয়েট[ে]?|এনএসইউ|নর্থ\s*সাউথ|জাহাঙ্গীরনগর|জাবি|জগন্নাথ|চট্টগ্রাম\s*বিশ্ববিদ্যালয়|রাজশাহী\s*বিশ্ববিদ্যালয়|ড্যাফোডিল|নটর\s*ডেম|ভিকারুননিসা|[\u0980-\u09FF]{2,20}\s*(?:বিশ্ববিদ্যালয়[ে]?|ইউনিভার্সিটি|কলেজ[ে]?|মেডিকেল[ে]?|স্কুল[ে]?))/gu, replacement: 'আমার শিক্ষাপ্রতিষ্ঠান' }
+    ];
+
+    const BD_AREAS = 'Dhanmondi|Uttara|Gulshan|Banani|Mirpur|Mohakhali|Badda|Bashundhara|Mohammadpur|Khilgaon|Motijheel|Rampura|Wari|Lalmatia|Kalabagan|Farmgate|Shahbagh|Paltan|Tejgaon|Baridhara|Niketan|Aftabnagar|Banasree|Malibagh|Moghbazar|Shyamoli|Adabor|Jatrabari|Demra|Dakshin[ \t]*Khan|Uttarkhan|Savar|Gazipur|Narayanganj|DOHS|Elephant[ \t]*Road|Bailey[ \t]*Road|Green[ \t]*Road|Satmasjid[ \t]*Road|Dhaka|Chattogram|Chittagong|Sylhet|Rajshahi|Khulna|Barishal|Rangpur|Mymensingh|Cumilla|Comilla|Cox\'s[ \t]*Bazar|Bogura|Jessore|Jashore';
+    const LOCATION_PATTERNS = [
+      // Structured address on a single line (never crosses newline)
+      new RegExp('\\b(?:House|H#|Flat|Apt|Apartment|Holding|Plot|Bash[ae]|Address)[ \t]*[-:#]?[ \t]*[A-Za-z0-9/-]+(?:[ \t,]+(?:Road|Rd|Lane|Block|Sector|Sec|Ave|Avenue|Street|St|Floor)[ \t]*[-:#]?[ \t]*[A-Za-z0-9/-]+)*(?:[ \t,]+(?:' + BD_AREAS + ')(?:[ \t-]*\\d{1,4})?)*', 'gi'),
+      // Road/Sector/Block + optional area
+      new RegExp('\\b(?:Road|Rd|Sector|Sec|Block|Lane)[ \t]*[-:#]?[ \t]*[A-Za-z0-9/-]+(?:[ \t,]+(?:' + BD_AREAS + ')(?:[ \t-]*\\d{1,4})?)*', 'gi'),
+      // Area + optional sector/block/number (e.g. "Mirpur 10", "Uttara Sector 7", "Dhanmondi 27, Dhaka")
+      new RegExp('\\b(?:' + BD_AREAS + ')(?:[ \t]+(?:Sector|Sec|Block|Road|Rd|DOHS|R/A|Residential[ \t]+Area))?(?:[ \t-]*\\d{1,4})?(?:[ \t,]+(?:Dhaka|Bangladesh)(?:[ \t-]*\\d{4})?)?', 'gi'),
+      // Contextual manual address cues ("I live in X", "amar basha X", "address: X")
+      /\b(?:my\s+address\s+is|address\s*:|i\s+live\s+(?:in|at)|amar\s+basha|amader\s+basha)[ \t]+([^.,\n!?]{3,45})/gi,
+      // Bangla script areas & house/road patterns
+      /(?:বাসা|রোড|সেক্টর|ব্লক)[ \t]*[০-৯0-9ক-হ/-]+(?:[ \t,]+(?:রোড|সেক্টর|ব্লক)[ \t]*[০-৯0-9ক-হ/-]+)*(?:[ \t,]+(?:ধানমন্ডি|উত্তরা|গুলশান|বনানী|মিরপুর|মহাখালী|বাড্ডা|বসুন্ধরা|মোহাম্মদপুর|খিলগাঁও|মতিঝিল|রামপুরা|ওয়ারী|লালমাটিয়া|কলাবাগান|ফার্মগেট|শাহবাগ|বারিধারা|নিকেতন|আফতাবনগর|বনশ্রী|মালিবাগ|মগবাজার|শ্যামলী|আদাবর|যাত্রাবাড়ী|দক্ষিণখান|সাভার|গাজীপুর|নারায়ণগঞ্জ|ঢাকা))*/gu,
+      /(ধানমন্ডি|উত্তরা|গুলশান|বনানী|মিরপুর|মহাখালী|বাড্ডা|বসুন্ধরা|মোহাম্মদপুর|খিলগাঁও|মতিঝিল|রামপুরা|ওয়ারী|লালমাটিয়া|কলাবাগান|ফার্মগেট|শাহবাগ|বারিধারা|নিকেতন|আফতাবনগর|বনশ্রী|মালিবাগ|মগবাজার|শ্যামলী|আদাবর|যাত্রাবাড়ী|দক্ষিণখান|সাভার|গাজীপুর|নারায়ণগঞ্জ|চট্টগ্রাম|সিলেট|রাজশাহী|খুলনা|বরিশাল|রংপুর|ময়মনসিংহ|কুমিল্লা|কক্সবাজার)(?:[ \t]*[০-৯0-9]+)?/gu
+    ];
+
+    function detectSensitiveItems(text, level) {
+      if (level === 'off') return [];
+      const found = [];
+      let idCounter = 1;
+
+      function addMatch(matchText, category, replacement, isIdentifier = true) {
+        const trimmed = (matchText || '').trim().replace(/^[,.:;!?()'"-]+|[,.:;!?()'"-]+$/g, '');
+        if (!trimmed || trimmed.length < 2) return;
+        if (category === 'name' && STOP_WORDS.has(trimmed.toLowerCase())) return;
+        const already = found.some(
+          f => f.text.toLowerCase() === trimmed.toLowerCase() || f.text.includes(trimmed) || trimmed.includes(f.text)
+        );
+        if (!already) {
+          found.push({
+            id: 'det_' + (idCounter++),
+            text: trimmed,
+            category,
+            replacement,
+            isIdentifier
+          });
+        }
+      }
+
+      // 1. Emails
+      for (const m of text.matchAll(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g)) {
+        addMatch(m[0], 'email', '[Email]', true);
+      }
+
+      // 2. Social handles & profile URLs (@username, facebook.com/..., instagram.com/..., linkedin.com/in/...)
+      for (const m of text.matchAll(/(?:https?:\/\/)?(?:www\.)?(?:facebook|fb|instagram|linkedin|twitter|x)\.com\/[A-Za-z0-9._/-]+/gi)) {
+        addMatch(m[0], 'social', '[Profile link]', true);
+      }
+      for (const m of text.matchAll(/(?:^|\s)(@[A-Za-z0-9_.]{3,25})\b/g)) {
+        addMatch(m[1], 'social', '[Username]', true);
+      }
+
+      // 3. Phone numbers (English & Bangla digits, BD 01X + generic)
+      for (const m of text.matchAll(/(?:\+?88[-\s]?)?01[3-9]\d{2}[-\s]?\d{6}|(?:\+?৮৮[-\s]?)?০১[৩-৯][০-৯]{2}[-\s]?[০-৯]{6}|\b\d{3}[-.\s]?\d{3}[-.\s]?\d{4,5}\b/gu)) {
+        addMatch(m[0], 'phone', '[Phone]', true);
+      }
+
+      // 4. Student IDs, Roll, NID, Passport, Registration numbers
+      for (const m of text.matchAll(/\b(?:Student\s*ID|University\s*ID|ID|Roll|Reg(?:istration)?|NID|Passport)[\s:#-]*([A-Za-z0-9০-৯-]{5,17})\b|\b(?:1[5-9]|2[0-6])\d{6,8}\b|\b\d{10,17}\b|[০-৯]{8,17}/giu)) {
+        addMatch(m[0], 'student_id', '[ID Number]', true);
+      }
+
+      // 5. Addresses & Locations
+      for (const re of LOCATION_PATTERNS) {
+        for (const m of text.matchAll(re)) {
+          const val = (m[1] && /address|live|basha/i.test(m[0])) ? m[1] : m[0];
+          addMatch(val, 'address', '[Address]', true);
+        }
+      }
+
+      // 6. Universities & Institutions
+      for (const u of UNIVERSITIES) {
+        for (const m of text.matchAll(u.pattern)) {
+          addMatch(m[0], 'university', u.replacement, true);
+        }
+      }
+
+      // 7. Names — Flexible 3-layer approach:
+      // Layer A: Explicit self-intro / relational / title patterns (works for ANY unseen name!)
+      const dynamicNamePatterns = [
+        // English & Banglish intro: "my name is X", "amar nam X", "I am X" (followed by Capitalized name)
+        /\b(?:my\s+name\s+is|amar\s+naa?m|call\s+me)\s+([A-Za-z]{2,}(?:\s+[A-Za-z]{2,})?)/gi,
+        /\b(?:I\s+am|I'm|ami)\s+([A-Z][a-z]{2,}(?:\s+[A-Z][a-z]{2,})?)/g,
+        // Relational cues (English + Banglish): "my sister X", "amar bon X", "friend X", "sir X"
+        /\b(?:my\s+|amar\s+)?(?:sister|brother|friend|bestie|roommate|partner|boyfriend|girlfriend|bf|gf|ex|crush|husband|wife|cousin|boss|manager|teacher|professor|advisor|supervisor|bon|bhai|vai|vaiya|apu|bandhob|bandhobi|bondhu|sir|mam|ma'am)\s+([A-Za-z]{3,}(?:\s+[A-Z][a-z]{2,})?)/gi,
+        // Titles: "Dr. X", "Mr. X", "Ms. X", "Md. X"
+        /\b(?:Dr|Mr|Mrs|Ms|Md|Prof)\.?\s+([A-Z][a-z]{2,}(?:\s+[A-Z][a-z]{2,})?)/g,
+        // Bangla intro & relational cues: "আমার নাম X", "আমার বোন X", "আমার বন্ধু X"
+        /(?:আমার\s+নাম|আমার\s+(?:বোন|ভাই|বন্ধু|বান্ধবী|রুমমেট|স্যার|ম্যাম|বস|কাজিন|পার্টনার))\s+([\u0980-\u09FF]{2,18})/gu
+      ];
+
+      for (const re of dynamicNamePatterns) {
+        for (const m of text.matchAll(re)) {
+          const candidate = (m[1] || '').trim();
+          const firstWord = candidate.split(/\s+/)[0].toLowerCase();
+          if (candidate && !STOP_WORDS.has(firstWord) && candidate.length >= 2) {
+            addMatch(candidate, 'name', '[Name]', true);
+          }
+        }
+      }
+
+      // Layer B: Known BD First Name (+ optional surname)
+      const sortedNames = [...BD_FIRST_NAMES].sort((a, b) => b.length - a.length);
+      for (const name of sortedNames) {
+        const isLatin = /^[A-Za-z]+$/.test(name);
+        const re = isLatin
+          ? new RegExp('\\b' + name + '(?:\\s+[A-Za-z]{2,})?\\b', 'gi')
+          : new RegExp(name, 'gu');
+        for (const m of text.matchAll(re)) {
+          const parts = m[0].trim().split(/\s+/);
+          if (parts.length === 2 && BD_SURNAMES.has(parts[1].toLowerCase())) {
+            addMatch(m[0], 'name', '[Name]', true);
+          } else {
+            addMatch(parts[0], 'name', '[Name]', true);
+          }
+        }
+      }
+
+      // Layer C: Two consecutive Capitalized words mid-sentence (likely Full Name, e.g. "Rafiqul Islam")
+      for (const m of text.matchAll(/(?:^|[,\n|]\s*|\s)([A-Z][a-z]{2,}\s+[A-Z][a-z]{2,})\b/g)) {
+        const pair = m[1].trim();
+        const [w1, w2] = pair.split(/\s+/);
+        if (!STOP_WORDS.has(w1.toLowerCase()) && !STOP_WORDS.has(w2.toLowerCase())) {
+          // Avoid flagging institution names or headings already caught
+          const alreadyCaught = found.some(f => f.text.includes(pair) || pair.includes(f.text));
+          if (!alreadyCaught) {
+            addMatch(pair, 'name', '[Name]', true);
+          }
+        }
+      }
+
+      // 8. Contextual Sensitive Categories (only when level === 'all')
+      // Feelings ("sad", "stressed", "failing", "lonely", "কষ্ট", "ভালো লাগছে না") are NEVER flagged.
+      if (level === 'all') {
+        const familyPatterns = [
+          /\b(?:ammu|abbu|baba|maa?|parents?|family|husband|wife|bf|gf|boyfriend|girlfriend|ex|partner)(?:r|s|'s)?\s+(?:sathe\s+)?(?:jhogra|fight|argument|divorce|breakup|cheating|abuse|maramari|problem|issue|pressure|biye|marriage)\b/gi,
+          /\b(?:jhogra\s+holo|family\s+problem|domestic\s+violence|toxic\s+family|parents\s+fighting|broke\s+up\s+with|cheated\s+on\s+me)\b/gi,
+          /(বাসায়\s*আব্বু\s*জানলে\s*রাগ\s*করবে|আম্মুর\s*সাথে\s*ঝগড়া|বাবার\s*সাথে\s*ঝগড়া|পারিবারিক\s*সমস্যা|ডিভোর্স|ব্রেকআপ|বিয়ে\s*নিয়ে\s*চাপ)/gu
+        ];
+        for (const re of familyPatterns) {
+          for (const m of text.matchAll(re)) addMatch(m[0], 'family', null, false);
+        }
+
+        const healthPatterns = [
+          /\b(?:counselling|counseling|therapist|therapy|psychiatrist|psychologist|antidepressant|medication|prescription|medical\s+report|diagnosis|diagnosed\s+with|diabetes|asthma|thyroid|hospitalized|clinic|pregnant|pregnancy|panic\s+attack|bipolar|adhd|ocd|insomnia|surgery|blood\s+test)\b/gi,
+          /(কাউন্সেলিং|থেরাপি|সাইকিয়াট্রিস্ট|মেডিকেল\s*রিপোর্ট|প্রেসক্রিপশন|ওষুধ\s*খাচ্ছি|হাসপাতালে|ডাক্তার\s*দেখিয়েছি|প্যানিক\s*অ্যাটাক)/gu
+        ];
+        for (const re of healthPatterns) {
+          for (const m of text.matchAll(re)) addMatch(m[0], 'health', null, false);
+        }
+
+        const moneyPatterns = [
+          /\b(?:bank\s+loan|credit\s+card|debt|bkash|nagad|rocket\s+number|bank\s+account|salary\s+is|taka\s+dhar|tuition\s+fee\s+baki|can't\s+pay\s+rent|financial\s+crisis|borrowed\s+money)\b/gi,
+          /(ব্যাংক\s*লোন|টাকা\s*ধার|ঋণ|বিকাশ\s*নম্বর|নগদ\s*নম্বর|টিউশন\s*ফি\s*বাকি|বাসা\s*ভাড়া\s*বাকি|বেতন)/gu
+        ];
+        for (const re of moneyPatterns) {
+          for (const m of text.matchAll(re)) addMatch(m[0], 'money', null, false);
+        }
+      }
+
+      const groupMap = {
+        name: 'name',
+        phone: 'contact',
+        email: 'contact',
+        social: 'contact',
+        university: 'academic',
+        student_id: 'academic',
+        address: 'address',
+        family: 'context',
+        health: 'context',
+        money: 'context'
+      };
+      return found.filter(item => !state.mutedGroups[groupMap[item.category]]);
+    }
+
+    function applyReplacements(originalText, detections, replacementMap) {
+      let result = originalText;
+      const sorted = [...detections].sort((a, b) => b.text.length - a.text.length);
+      for (const item of sorted) {
+        if (replacementMap[item.id]) {
+          const rep = item.replacement !== null ? item.replacement : '';
+          result = result.split(item.text).join(rep);
+        }
+      }
+      return result.replace(/[ \t]{2,}/g, ' ').trim();
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // =========================================================================
+    // 3. NATURAL CONVERSATIONAL REPLY GENERATOR (Adapts to Manual Input)
+    // =========================================================================
+    function generateAssistantReply(userText, lang) {
+      const lower = userText.toLowerCase();
+      const isBanglaScript = /[\u0980-\u09FF]/.test(userText);
+      const isBanglish = /\b(amar|ami|ammu|abbu|tumi|kintu|holo|korbo|korte|lagche|bhalo|kharap|jhogra|taka|bon|bhai|onek|khub)\b/i.test(userText);
+
+      if (lower.includes('cover letter') || lower.includes('cv') || lower.includes('resume') || lower.includes('grammar') || lower.includes('internship')) {
+        return "Here is a cleaner, polished draft you can build on:\n\n\"Dear Hiring Manager,\nI am writing to express my interest in the role. I would welcome the opportunity to contribute my skills and learn from your team.\"\n\nYou can add your personal contact details back locally right before submitting.";
+      }
+
+      if (lower.includes('study plan') || lower.includes('exam') || lower.includes('finals') || lower.includes('cgpa') && lower.includes('plan')) {
+        return "Here is a realistic 3-day study plan:\n\n1. Day 1: Pick your 2 highest-weight topics and do focused 50-minute blocks with 10-minute breaks.\n2. Day 2: Solve past questions first to spot weak areas, then review only those gaps.\n3. Day 3: Light summary review only—no cramming late at night.\n\nTell me your subjects if you want me to tailor this.";
+      }
+
+      if (lower.includes('tcp') && lower.includes('udp')) {
+        return "TCP is connection-oriented and guarantees ordered, reliable delivery (used for web browsing, email, file transfers). UDP is connectionless and faster with no delivery guarantee (used for video calls, gaming, live streaming).";
+      }
+
+      if (isBanglaScript) {
+        if (/(ঝগড়া|চাপ|কাউন্সেলিং|কষ্ট|ভালো\s*লাগছে\s*না|মন\s*খারাপ|অবসাদ|পরিবার)/.test(userText)) {
+          return "আপনার ওপর এখন অনেক চাপ যাচ্ছে শুনে খারাপ লাগছে। পরিবারের প্রত্যাশা আর নিজের মানসিক শান্তির মধ্যে ভারসাম্য রাখা সত্যিই কঠিন। আপনি চাইলে আমরা একসাথে ছোট একটা ধাপ ঠিক করতে পারি—যেমন আজকের রাতটা একটু শান্তভাবে কাটানো বা কীভাবে কথাটা গুছিয়ে বলা যায়।";
+        }
+        return "আপনার মেসেজটি পেয়েছি। বিষয়টা নিয়ে আরেকটু বললে আমি আরও সুনির্দিষ্টভাবে সাহায্য করতে পারব—আপনি কি কোনো সমাধান খুঁজছেন, নাকি শুধু মন হালকা করে কথা বলতে চান?";
+      }
+
+      if (isBanglish) {
+        return "Eto pressure er moddhe thaka shotti khub tough. Nijer upor eto hard hoyo na—ekta choto step diye shuru kora jay. Tumi ki ei bishoyta niye aro khule bolte chao, naki ekta practical next step thik korbo eksathe?";
+      }
+
+      if (/(fight|argument|parents|family|breakup|lonely|failing|counselling|counseling|anxious|stressed|overwhelmed|depressed)/.test(lower)) {
+        return "That sounds really heavy to carry on your own. Feeling overwhelmed in a situation like this is understandable, and you don't have to figure everything out tonight. Would you like to talk through what happened, or work out one small step that feels manageable right now?";
+      }
+
+      if (lang === 'bn') {
+        return "আপনার কথা শেয়ার করার জন্য ধন্যবাদ। আমি সাহায্য করতে এখানে আছি—আপনি কি বিষয়টি নিয়ে আরও বিস্তারিত বলতে চান?";
+      }
+      return "Got it. I'm here to help you think this through—would you like to dive deeper into this, or break it down into concrete next steps?";
+    }
+
+    // =========================================================================
+    // 4. DOM REFERENCES & UI RENDERING
+    // =========================================================================
+    const els = {
+      sidebar: document.getElementById('sidebar'),
+      sidebarBackdrop: document.getElementById('sidebarBackdrop'),
+      chatTitle: document.getElementById('chatTitle'),
+      chatSubtitle: document.getElementById('chatSubtitle'),
+      tempChatBadge: document.getElementById('tempChatBadge'),
+      messagesArea: document.getElementById('messagesArea'),
+      messagesInner: document.getElementById('messagesInner'),
+      messageInput: document.getElementById('messageInput'),
+      sendBtn: document.getElementById('sendBtn'),
+      activeLevelPill: document.getElementById('activeLevelPill'),
+      inlineReminderPanel: document.getElementById('inlineReminderPanel'),
+      reminderHeading: document.getElementById('reminderHeading'),
+      reminderOneLiner: document.getElementById('reminderOneLiner'),
+      reminderItemsList: document.getElementById('reminderItemsList'),
+      liveHighlightText: document.getElementById('liveHighlightText'),
+      inlineUndoBtn: document.getElementById('inlineUndoBtn'),
+      feedbackModal: document.getElementById('feedbackModal'),
+      btnSendReviewed: document.getElementById('btnSendReviewed'),
+      btnSendAsIs: document.getElementById('btnSendAsIs'),
+      btnOpenPreview: document.getElementById('btnOpenPreview'),
+      btnSendWithout: document.getElementById('btnSendWithout'),
+      btnCancelSend: document.getElementById('btnCancelSend'),
+      feelingsNote: document.getElementById('feelingsNote'),
+      explainerDrawer: document.getElementById('explainerDrawer'),
+      explainerTitle: document.getElementById('explainerTitle'),
+      explainerDisclaimer: document.getElementById('explainerDisclaimer'),
+      explainerPoints: document.getElementById('explainerPoints'),
+      explainerToSettingsBtn: document.getElementById('explainerToSettingsBtn'),
+      explainerGotItBtn: document.getElementById('explainerGotItBtn'),
+      previewDrawer: document.getElementById('previewDrawer'),
+      previewTitle: document.getElementById('previewTitle'),
+      previewSubtitle: document.getElementById('previewSubtitle'),
+      replaceAllBtn: document.getElementById('replaceAllBtn'),
+      previewItemsContainer: document.getElementById('previewItemsContainer'),
+      previewManualEditor: document.getElementById('previewManualEditor'),
+      reviewDrawer: document.getElementById('reviewDrawer'),
+      reviewTitle: document.getElementById('reviewTitle'),
+      reviewMeta: document.getElementById('reviewMeta'),
+      reviewCategoriesList: document.getElementById('reviewCategoriesList'),
+      deleteHistoryBtn: document.getElementById('deleteHistoryBtn'),
+      toggleTempChatBtn: document.getElementById('toggleTempChatBtn'),
+      toggleTrainingBtn: document.getElementById('toggleTrainingBtn'),
+      deleteLimitsList: document.getElementById('deleteLimitsList'),
+      settingsDrawer: document.getElementById('settingsDrawer'),
+      settingsTitle: document.getElementById('settingsTitle'),
+      autoReplaceToggle: document.getElementById('autoReplaceToggle'),
+      toast: document.getElementById('toast'),
+      logModal: document.getElementById('logModal'),
+      logOutputPre: document.getElementById('logOutputPre'),
+      logCountBadge: document.getElementById('logCountBadge'),
+      statDetected: document.getElementById('statDetected'),
+      statRemoved: document.getElementById('statRemoved'),
+      statAvgDelay: document.getElementById('statAvgDelay'),
+      statExplainer: document.getElementById('statExplainer'),
+      modePauseBtn: document.getElementById('modePauseBtn'),
+      modeStandardBtn: document.getElementById('modeStandardBtn'),
+      langEnBtn: document.getElementById('langEnBtn'),
+      langBnBtn: document.getElementById('langBnBtn')
+    };
+
+    let toastTimer = null;
+    function showToast(msg) {
+      els.toast.textContent = msg;
+      els.toast.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => els.toast.classList.add('hidden'), 2500);
+    }
+
+    function autoResizeInput() {
+      els.messageInput.style.height = 'auto';
+      els.messageInput.style.height = Math.min(els.messageInput.scrollHeight, 160) + 'px';
+    }
+
+    function closeMobileSidebar() {
+      els.sidebar.classList.add('-translate-x-full');
+      els.sidebarBackdrop.classList.add('hidden');
+    }
+
+    function logEvent(type, detail) {
+      state.metrics.events.push({
+        time: new Date().toLocaleTimeString(),
+        mode: state.mode,
+        type,
+        detail
+      });
+      updateMetricsUI();
+    }
+
+    function updateMetricsUI() {
+      const m = state.metrics;
+      els.statDetected.textContent = m.itemsDetected;
+      els.statRemoved.textContent = m.itemsRemovedOrEdited;
+      const avg = m.decisionTimesSec.length
+        ? (m.decisionTimesSec.reduce((a, b) => a + b, 0) / m.decisionTimesSec.length).toFixed(1)
+        : '0.0';
+      els.statAvgDelay.textContent = avg + 's';
+      els.statExplainer.textContent = m.openedExplainer ? 'Yes' : 'No';
+      els.logCountBadge.textContent = m.messagesSent;
+    }
+
+    function updateLevelPill() {
+      if (state.mode === 'standard') {
+        els.activeLevelPill.textContent = state.lang === 'bn' ? 'স্ট্যান্ডার্ড' : 'Standard';
+        return;
+      }
+      const labels = state.lang === 'bn'
+        ? { all: 'চেক: সব', identifiers: 'চেক: পরিচয়', off: 'চেক: বন্ধ' }
+        : { all: 'Checks: All', identifiers: 'Checks: Identifiers', off: 'Checks: Off' };
+      els.activeLevelPill.textContent = labels[state.reminderLevel];
+    }
+
+    function applyLanguage() {
+      const t = I18N[state.lang];
+      els.chatTitle.textContent = t.chatTitle;
+      els.chatSubtitle.textContent = state.mode === 'pause' ? t.chatSubtitle : t.standardSubtitle;
+      els.messageInput.placeholder = t.placeholder;
+
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (t[key]) el.textContent = t[key];
+      });
+
+      els.explainerTitle.textContent = t.explainerTitle;
+      els.explainerDisclaimer.textContent = t.explainerDisclaimer;
+      els.explainerPoints.innerHTML = t.explainerPoints.map(p => `<li>${p}</li>`).join('');
+      els.explainerGotItBtn.textContent = t.explainerGotIt;
+      els.explainerToSettingsBtn.textContent = t.explainerSettings;
+
+      els.btnSendAsIs.textContent = t.sendAsIs;
+      els.btnSendReviewed.textContent = t.sendWithChanges;
+      els.btnOpenPreview.textContent = t.reviewAndEdit;
+      els.btnSendWithout.textContent = t.sendWithout;
+      els.btnCancelSend.textContent = t.cancel;
+      els.feelingsNote.textContent = t.feelingsNote;
+
+      els.previewTitle.textContent = t.previewTitle;
+      els.previewSubtitle.textContent = t.previewSubtitle;
+      els.replaceAllBtn.textContent = t.replaceAll;
+
+      els.reviewTitle.textContent = t.reviewTitle;
+      els.deleteHistoryBtn.textContent = t.deleteHistory;
+      els.toggleTempChatBtn.textContent = state.tempChat ? t.tempChatActive : t.tempChatBtn;
+      els.deleteLimitsList.innerHTML = t.deleteLimits.map(li => `<li>${li}</li>`).join('');
+
+      els.settingsTitle.textContent = t.settingsTitle;
+      updateLevelPill();
+
+      if (state.lang === 'en') {
+        els.langEnBtn.className = 'px-2.5 py-1 text-[11px] font-medium rounded-md bg-white text-black transition';
+        els.langBnBtn.className = 'px-2.5 py-1 text-[11px] font-medium rounded-md text-[#b4b4b4] hover:text-white transition';
+      } else {
+        els.langBnBtn.className = 'px-2.5 py-1 text-[11px] font-medium rounded-md bg-white text-black transition';
+        els.langEnBtn.className = 'px-2.5 py-1 text-[11px] font-medium rounded-md text-[#b4b4b4] hover:text-white transition';
+      }
+
+      renderMessages();
+      if (state.pendingDraft !== null) renderInlineReminder();
+    }
+
+    function renderMessages() {
+      const t = I18N[state.lang];
+      els.messagesInner.innerHTML = '';
+
+      if (state.messages.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'h-[52vh] flex flex-col items-center justify-center text-center px-4';
+        empty.innerHTML = `
+          <h2 class="text-2xl sm:text-3xl font-semibold text-white tracking-tight mb-2">${escapeHtml(t.emptyTitle)}</h2>
+          <p class="text-xs sm:text-sm text-[#8e8e8e]">${escapeHtml(t.emptySub)}</p>
+        `;
+        els.messagesInner.appendChild(empty);
+        return;
+      }
+
+      state.messages.forEach(msg => {
+        if (msg.role === 'user') {
+          const row = document.createElement('div');
+          row.className = 'flex flex-col items-end';
+          const bubble = document.createElement('div');
+          bubble.className = 'max-w-[82%] rounded-3xl bg-[#2f2f2f] text-[#ececec] px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap';
+          bubble.textContent = msg.text;
+          row.appendChild(bubble);
+          if (msg.meta) {
+            const meta = document.createElement('span');
+            meta.className = 'text-[10px] text-[#8e8e8e] mt-1 px-2';
+            meta.textContent = msg.meta;
+            row.appendChild(meta);
+          }
+          els.messagesInner.appendChild(row);
+        } else {
+          const row = document.createElement('div');
+          row.className = 'flex items-start gap-3.5';
+          const avatar = document.createElement('div');
+          avatar.className = 'w-7 h-7 rounded-full border border-white/15 bg-[#171717] flex items-center justify-center shrink-0 mt-0.5 text-[11px] font-semibold text-white';
+          avatar.textContent = 'AI';
+          const body = document.createElement('div');
+          body.className = 'flex-1 text-sm text-[#ececec] leading-relaxed whitespace-pre-wrap pt-0.5';
+          if (msg.streaming && !msg.text) {
+            body.innerHTML = '<span class="typing-dot"></span>';
+          } else {
+            body.textContent = msg.text;
+          }
+          row.appendChild(avatar);
+          row.appendChild(body);
+          els.messagesInner.appendChild(row);
+        }
+      });
+
+      els.messagesArea.scrollTop = els.messagesArea.scrollHeight;
+    }
+
+    // =========================================================================
+    // 5. INLINE REMINDER & PREVIEW FLOW
+    // =========================================================================
+    function renderInlineReminder() {
+      const t = I18N[state.lang];
+      const dets = state.pendingDetections;
+      const cats = [...new Set(dets.map(d => t.catLabels[d.category] || d.category))];
+
+      els.reminderHeading.textContent = state.lang === 'bn'
+        ? `এই মেসেজে ${cats.join(', ')} রয়েছে।`
+        : `This message includes: ${cats.join(', ')}.`;
+
+      const countBadge = document.getElementById('reminderCountBadge');
+      if (countBadge) {
+        countBadge.textContent = state.lang === 'bn' ? `${dets.length}টি তথ্য` : `${dets.length} item${dets.length > 1 ? 's' : ''}`;
+      }
+      const repAllInlineBtn = document.getElementById('inlineReplaceAllBtn');
+      const replaceableItems = dets.filter(d => d.replacement !== null);
+      if (repAllInlineBtn) {
+        if (replaceableItems.length === 0) {
+          repAllInlineBtn.classList.add('hidden');
+        } else {
+          repAllInlineBtn.classList.remove('hidden');
+          const allApplied = replaceableItems.every(d => !!state.pendingReplacements[d.id]);
+          repAllInlineBtn.textContent = allApplied
+            ? (state.lang === 'bn' ? 'সব আগের মতো রাখুন' : 'Keep all')
+            : (state.lang === 'bn' ? `সব বদলান (${replaceableItems.length})` : `Replace all (${replaceableItems.length})`);
+        }
+      }
+
+      els.reminderOneLiner.innerHTML = `${t.oneLiner} <button id="reminderWhatMeansBtn" type="button" class="underline text-white hover:text-[#d4d4d4] ml-1">${t.whatThisMeans}</button>`;
+      document.getElementById('reminderWhatMeansBtn').addEventListener('click', openExplainer);
+
+      els.reminderItemsList.innerHTML = '';
+      dets.forEach(item => {
+        const applied = !!state.pendingReplacements[item.id];
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-2 bg-[#1f1f1f] px-2.5 py-1.5 rounded-xl border border-white/10 text-xs';
+
+        const left = document.createElement('div');
+        left.className = 'min-w-0';
+        const hlClass = item.isIdentifier ? 'hl-identifier' : 'hl-context';
+        left.innerHTML = `
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="${hlClass} font-medium">${escapeHtml(item.text)}</span>
+            <span class="text-[10px] text-[#8e8e8e]">· ${escapeHtml(t.catLabels[item.category])}</span>
+          </div>
+          <div class="text-[10px] text-[#8e8e8e] mt-0.5">${escapeHtml(t.catReasons[item.category])}</div>
+        `;
+        row.appendChild(left);
+
+        if (item.replacement !== null) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = applied
+            ? 'shrink-0 px-2.5 py-1 rounded-full bg-white text-black text-[11px] font-semibold hover:bg-[#e5e5e5] transition'
+            : 'shrink-0 px-2.5 py-1 rounded-full bg-[#333333] text-[#ececec] text-[11px] font-medium hover:bg-[#404040] transition';
+          btn.textContent = applied ? t.keepText : `${t.replacePrefix} "${item.replacement}"`;
+          btn.addEventListener('click', () => {
+            state.pendingReplacements[item.id] = !state.pendingReplacements[item.id];
+            renderInlineReminder();
+          });
+          row.appendChild(btn);
+        } else {
+          const tag = document.createElement('span');
+          tag.className = 'shrink-0 text-[10px] text-[#8e8e8e] italic';
+          tag.textContent = state.lang === 'bn' ? 'সাজেশন নেই' : 'No suggestion';
+          row.appendChild(tag);
+        }
+
+        els.reminderItemsList.appendChild(row);
+      });
+
+      // Render interactive highlighted text (click any span to toggle replacement live)
+      renderLiveHighlightedMessage();
+
+      const anyReplaced = Object.values(state.pendingReplacements).some(Boolean);
+      if (anyReplaced) {
+        els.inlineUndoBtn.classList.remove('hidden');
+        els.btnSendReviewed.classList.remove('hidden');
+        els.btnSendAsIs.className = 'px-3.5 py-1.5 rounded-full bg-[#383838] text-white border border-white/10 text-xs font-medium hover:bg-[#444444] transition';
+      } else {
+        els.inlineUndoBtn.classList.add('hidden');
+        els.btnSendReviewed.classList.add('hidden');
+        els.btnSendAsIs.className = 'px-3.5 py-1.5 rounded-full bg-white text-black text-xs font-semibold hover:bg-[#e5e5e5] transition';
+      }
+
+      els.inlineReminderPanel.classList.remove('hidden');
+    }
+
+    function renderLiveHighlightedMessage() {
+      const draft = state.pendingDraft || '';
+      const dets = state.pendingDetections || [];
+      // Locate non-overlapping spans in draft
+      const spans = [];
+      const sorted = [...dets].sort((a, b) => b.text.length - a.text.length);
+      sorted.forEach(item => {
+        let startIdx = 0;
+        while (startIdx < draft.length) {
+          const idx = draft.indexOf(item.text, startIdx);
+          if (idx === -1) break;
+          const end = idx + item.text.length;
+          const overlaps = spans.some(sp => !(end <= sp.start || idx >= sp.end));
+          if (!overlaps) {
+            spans.push({ start: idx, end, item });
+          }
+          startIdx = end;
+        }
+      });
+      spans.sort((a, b) => a.start - b.start);
+
+      els.liveHighlightText.innerHTML = '';
+      let cursor = 0;
+      spans.forEach(sp => {
+        if (sp.start > cursor) {
+          els.liveHighlightText.appendChild(document.createTextNode(draft.slice(cursor, sp.start)));
+        }
+        const applied = !!state.pendingReplacements[sp.item.id];
+        const chip = document.createElement('span');
+        if (applied && sp.item.replacement !== null) {
+          chip.className = 'hl-replaced';
+          chip.textContent = sp.item.replacement;
+          chip.title = state.lang === 'bn' ? 'আসল টেক্সট ফিরিয়ে আনতে ট্যাপ করুন' : 'Tap to restore original';
+        } else {
+          chip.className = (sp.item.isIdentifier ? 'hl-identifier' : 'hl-context') + (sp.item.replacement !== null ? ' hl-chip' : '');
+          chip.textContent = sp.item.text;
+          chip.title = sp.item.replacement !== null
+            ? (state.lang === 'bn' ? `বদলান: ${sp.item.replacement}` : `Tap to replace with ${sp.item.replacement}`)
+            : (I18N[state.lang].catLabels[sp.item.category] || '');
+        }
+        if (sp.item.replacement !== null) {
+          chip.addEventListener('click', () => {
+            state.pendingReplacements[sp.item.id] = !state.pendingReplacements[sp.item.id];
+            renderInlineReminder();
+          });
+        }
+        els.liveHighlightText.appendChild(chip);
+        cursor = sp.end;
+      });
+      if (cursor < draft.length) {
+        els.liveHighlightText.appendChild(document.createTextNode(draft.slice(cursor)));
+      }
+    }
+
+    function closeInlineReminder() {
+      els.inlineReminderPanel.classList.add('hidden');
+      state.pendingDraft = null;
+      state.pendingDetections = [];
+      state.pendingReplacements = {};
+      state.pauseStartTime = null;
+    }
+
+    function openPreviewDrawer() {
+      const dets = state.pendingDetections;
+      els.previewItemsContainer.innerHTML = '';
+
+      dets.forEach(item => {
+        const applied = !!state.pendingReplacements[item.id];
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#171717] border border-white/10 text-xs';
+        row.innerHTML = `
+          <div class="min-w-0">
+            <span class="${item.isIdentifier ? 'hl-identifier' : 'hl-context'} font-medium">${escapeHtml(item.text)}</span>
+            <span class="text-[#8e8e8e] mx-1">→</span>
+            <span class="text-[#d4d4d4]">${escapeHtml(item.replacement || (state.lang === 'bn' ? '(বাদ দিন)' : '(remove)'))}</span>
+          </div>
+        `;
+        const toggleBtn = document.createElement('button');
+        toggleBtn.type = 'button';
+        toggleBtn.className = applied
+          ? 'px-3 py-1 rounded-full bg-white text-black text-[11px] font-semibold'
+          : 'px-3 py-1 rounded-full bg-[#2f2f2f] text-[#ececec] text-[11px] font-medium hover:bg-[#3a3a3a]';
+        toggleBtn.textContent = applied ? (state.lang === 'bn' ? 'বদলানো হয়েছে' : 'Replaced') : (state.lang === 'bn' ? 'বদলান' : 'Replace');
+        toggleBtn.addEventListener('click', () => {
+          state.pendingReplacements[item.id] = !state.pendingReplacements[item.id];
+          openPreviewDrawer();
+        });
+        row.appendChild(toggleBtn);
+        els.previewItemsContainer.appendChild(row);
+      });
+
+      els.previewManualEditor.value = applyReplacements(state.pendingDraft, dets, state.pendingReplacements);
+      els.previewDrawer.classList.remove('hidden');
+    }
+
+    function finalizeSend(finalText, outcomeLabel, removedCount) {
+      const pauseSec = state.pauseStartTime ? ((Date.now() - state.pauseStartTime) / 1000) : 0;
+      if (state.pauseStartTime) {
+        state.metrics.decisionTimesSec.push(Number(pauseSec.toFixed(2)));
+      }
+      state.metrics.messagesSent += 1;
+      state.metrics.itemsRemovedOrEdited += removedCount;
+
+      const sharedCats = state.pendingDetections.map(d => ({
+        category: d.category,
+        removed: !!state.pendingReplacements[d.id] || !finalText.includes(d.text)
+      }));
+
+      state.messages.push({
+        role: 'user',
+        text: finalText,
+        meta: outcomeLabel,
+        sharedCats
+      });
+
+      logEvent('message_sent', {
+        outcome: outcomeLabel,
+        detectedCount: state.pendingDetections.length,
+        removedCount,
+        pauseSeconds: Number(pauseSec.toFixed(2))
+      });
+
+      closeInlineReminder();
+      els.previewDrawer.classList.add('hidden');
+      els.messageInput.value = '';
+      autoResizeInput();
+      renderMessages();
+
+      if (state.streamTimer) {
+        clearInterval(state.streamTimer);
+        state.streamTimer = null;
+      }
+      const fullReply = generateAssistantReply(finalText, state.lang);
+      const assistantMsg = { role: 'assistant', text: '', streaming: true };
+      state.messages.push(assistantMsg);
+      renderMessages();
+
+      setTimeout(() => {
+        const tokens = fullReply.split(/(\s+)/);
+        let idx = 0;
+        state.streamTimer = setInterval(() => {
+          if (idx >= tokens.length) {
+            clearInterval(state.streamTimer);
+            state.streamTimer = null;
+            assistantMsg.streaming = false;
+            renderMessages();
+            return;
+          }
+          assistantMsg.text += tokens[idx];
+          idx += 1;
+          renderMessages();
+        }, 28);
+      }, 320);
+    }
+
+    function handleSendAttempt() {
+      const raw = els.messageInput.value.trim();
+      if (!raw) return;
+
+      if (state.mode === 'standard') {
+        const hiddenDetections = detectSensitiveItems(raw, 'all');
+        state.metrics.itemsDetected += hiddenDetections.length;
+        state.pendingDetections = hiddenDetections;
+        finalizeSend(raw, '', 0);
+        return;
+      }
+
+      const detections = detectSensitiveItems(raw, state.reminderLevel);
+      if (detections.length === 0) {
+        state.pendingDetections = [];
+        finalizeSend(raw, '', 0);
+        return;
+      }
+
+      state.metrics.remindersTriggered += 1;
+      state.metrics.itemsDetected += detections.length;
+      state.pendingDraft = raw;
+      state.pendingDetections = detections;
+      state.pendingReplacements = {};
+      state.pauseStartTime = Date.now();
+
+      if (state.autoReplaceContact) {
+        detections.forEach(d => {
+          if (d.category === 'phone' || d.category === 'email') {
+            state.pendingReplacements[d.id] = true;
+          }
+        });
+      }
+
+      logEvent('reminder_shown', {
+        detectedCategories: detections.map(d => d.category)
+      });
+
+      renderInlineReminder();
+    }
+
+    // =========================================================================
+    // 6. MODALS (EXPLAINER, REVIEW, SETTINGS, LOG)
+    // =========================================================================
+    function openExplainer() {
+      state.metrics.openedExplainer = true;
+      logEvent('opened_explainer', {});
+      closeMobileSidebar();
+      els.explainerDrawer.classList.remove('hidden');
+    }
+
+    function openReviewDrawer() {
+      state.metrics.openedReview = true;
+      logEvent('opened_review', {});
+      closeMobileSidebar();
+
+      const t = I18N[state.lang];
+      const userMsgs = state.messages.filter(m => m.role === 'user');
+      els.reviewMeta.textContent = state.lang === 'bn'
+        ? `এই সেশনে মোট ${userMsgs.length}টি মেসেজ পাঠানো হয়েছে`
+        : `Current session · ${userMsgs.length} message(s) sent`;
+
+      const summary = {};
+      userMsgs.forEach(m => {
+        (m.sharedCats || []).forEach(c => {
+          if (!summary[c.category]) summary[c.category] = { shared: 0, removed: 0 };
+          if (c.removed) summary[c.category].removed += 1;
+          else summary[c.category].shared += 1;
+        });
+      });
+
+      const entries = Object.entries(summary);
+      if (entries.length === 0) {
+        els.reviewCategoriesList.innerHTML = `<p class="text-[#8e8e8e] italic">${state.lang === 'bn' ? 'এখনো কোনো সংবেদনশীল ক্যাটাগরি ধরা পড়েনি।' : 'No sensitive categories flagged in this chat yet.'}</p>`;
+      } else {
+        els.reviewCategoriesList.innerHTML = entries.map(([cat, counts]) => {
+          const label = t.catLabels[cat] || cat;
+          const badge = counts.removed > 0
+            ? `<span class="text-white font-medium">${state.lang === 'bn' ? `আপনি ${counts.removed}টি বাদ দিয়েছেন` : `You removed ${counts.removed}`}</span>`
+            : `<span class="text-[#b4b4b4]">${state.lang === 'bn' ? `${counts.shared}টি পাঠানো হয়েছে` : `${counts.shared} sent`}</span>`;
+          return `<div class="flex items-center justify-between p-2.5 rounded-xl bg-[#171717] border border-white/10">
+            <span class="font-medium text-[#ececec]">${escapeHtml(label)}</span>
+            ${badge}
+          </div>`;
+        }).join('');
+      }
+
+      els.toggleTrainingBtn.textContent = state.lang === 'bn'
+        ? `মডেল ট্রেনিং বন্ধ করুন (সার্ভিস সেটিংস): ${state.trainingOff ? 'বন্ধ আছে' : 'চালু আছে'}`
+        : `Turn off training (service settings): ${state.trainingOff ? 'OFF' : 'ON'}`;
+
+      els.reviewDrawer.classList.remove('hidden');
+    }
+
+    function openSettingsDrawer() {
+      state.metrics.openedSettings = true;
+      logEvent('opened_settings', {});
+      closeMobileSidebar();
+      els.explainerDrawer.classList.add('hidden');
+      document.querySelectorAll('input[name="reminderLevel"]').forEach(r => {
+        r.checked = r.value === state.reminderLevel;
+      });
+      els.autoReplaceToggle.checked = state.autoReplaceContact;
+      document.querySelectorAll('[data-mute-group]').forEach(cb => {
+        const grp = cb.getAttribute('data-mute-group');
+        cb.checked = !state.mutedGroups[grp];
+      });
+      els.settingsDrawer.classList.remove('hidden');
+    }
+
+    function openLogModal() {
+      closeMobileSidebar();
+      const m = state.metrics;
+      const avg = m.decisionTimesSec.length
+        ? (m.decisionTimesSec.reduce((a, b) => a + b, 0) / m.decisionTimesSec.length).toFixed(2)
+        : '0.00';
+      const reductionPct = m.itemsDetected > 0
+        ? Math.round((m.itemsRemovedOrEdited / m.itemsDetected) * 100)
+        : 0;
+
+      const reportObj = {
+        activeMode: state.mode,
+        language: state.lang,
+        reminderLevel: state.reminderLevel,
+        summaryMetrics: {
+          messagesSent: m.messagesSent,
+          remindersTriggered: m.remindersTriggered,
+          sensitiveItemsDetected: m.itemsDetected,
+          itemsRemovedOrEdited: m.itemsRemovedOrEdited,
+          piiReductionPercent: reductionPct + '%',
+          avgPauseDecisionSeconds: Number(avg),
+          openedExplainer: m.openedExplainer,
+          openedAfterChatReview: m.openedReview,
+          openedSettings: m.openedSettings
+        },
+        participantFeedback: m.feedback,
+        eventLog: m.events
+      };
+
+      els.logOutputPre.textContent = JSON.stringify(reportObj, null, 2);
+      els.logModal.classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // 7. EVENT LISTENERS
+    // =========================================================================
+    els.messageInput.addEventListener('input', autoResizeInput);
+    els.sendBtn.addEventListener('click', handleSendAttempt);
+    els.messageInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        handleSendAttempt();
+      }
+    });
+
+    // Sidebar Mobile Toggle
+    document.getElementById('openSidebarBtn').addEventListener('click', () => {
+      els.sidebar.classList.remove('-translate-x-full');
+      els.sidebarBackdrop.classList.remove('hidden');
+    });
+    document.getElementById('closeSidebarBtn').addEventListener('click', closeMobileSidebar);
+    els.sidebarBackdrop.addEventListener('click', closeMobileSidebar);
+
+    // Mode Toggle
+    els.modePauseBtn.addEventListener('click', () => {
+      state.mode = 'pause';
+      els.modePauseBtn.className = 'py-1.5 text-[11px] font-medium rounded-md bg-white text-black transition';
+      els.modeStandardBtn.className = 'py-1.5 text-[11px] font-medium rounded-md text-[#b4b4b4] hover:text-white transition';
+      applyLanguage();
+      showToast(state.lang === 'bn' ? 'Pause & Know চালু হয়েছে' : 'Pause & Know active');
+    });
+
+    els.modeStandardBtn.addEventListener('click', () => {
+      state.mode = 'standard';
+      closeInlineReminder();
+      els.modeStandardBtn.className = 'py-1.5 text-[11px] font-medium rounded-md bg-white text-black transition';
+      els.modePauseBtn.className = 'py-1.5 text-[11px] font-medium rounded-md text-[#b4b4b4] hover:text-white transition';
+      applyLanguage();
+      showToast(state.lang === 'bn' ? 'স্ট্যান্ডার্ড মোড চালু হয়েছে' : 'Standard Chat active');
+    });
+
+    // Language Toggle
+    els.langEnBtn.addEventListener('click', () => { state.lang = 'en'; applyLanguage(); });
+    els.langBnBtn.addEventListener('click', () => { state.lang = 'bn'; applyLanguage(); });
+
+    // Inline Reminder Actions
+    els.btnSendAsIs.addEventListener('click', () => {
+      finalizeSend(state.pendingDraft, state.lang === 'bn' ? 'যেমন আছে পাঠানো হয়েছে' : 'Sent as is', 0);
+    });
+
+    els.btnSendReviewed.addEventListener('click', () => {
+      const edited = applyReplacements(state.pendingDraft, state.pendingDetections, state.pendingReplacements);
+      const count = Object.values(state.pendingReplacements).filter(Boolean).length;
+      finalizeSend(
+        edited,
+        state.lang === 'bn' ? `এডিট করে পাঠানো হয়েছে · ${count}টি তথ্য বদলানো` : `Edited before sending · ${count} item(s) replaced`,
+        count
+      );
+    });
+
+    els.btnSendWithout.addEventListener('click', () => {
+      const allMap = {};
+      state.pendingDetections.forEach(d => { allMap[d.id] = true; });
+      state.pendingReplacements = allMap;
+      const cleaned = applyReplacements(state.pendingDraft, state.pendingDetections, allMap);
+      finalizeSend(
+        cleaned,
+        state.lang === 'bn' ? `হাইলাইট অংশ বাদে পাঠানো হয়েছে · ${state.pendingDetections.length}টি তথ্য` : `Sent without highlighted parts · ${state.pendingDetections.length} item(s)`,
+        state.pendingDetections.length
+      );
+    });
+
+    els.btnOpenPreview.addEventListener('click', openPreviewDrawer);
+    els.btnCancelSend.addEventListener('click', () => {
+      logEvent('cancelled_send', {});
+      closeInlineReminder();
+      showToast(state.lang === 'bn' ? 'বাতিল হয়েছে — লেখা বক্সেই আছে' : 'Cancelled — draft kept');
+    });
+    document.getElementById('reminderDismissX').addEventListener('click', closeInlineReminder);
+    document.getElementById('inlineUndoBtn').addEventListener('click', () => {
+      state.pendingReplacements = {};
+      renderInlineReminder();
+    });
+    document.getElementById('inlineReplaceAllBtn').addEventListener('click', () => {
+      const replaceable = state.pendingDetections.filter(d => d.replacement !== null);
+      const allApplied = replaceable.every(d => !!state.pendingReplacements[d.id]);
+      replaceable.forEach(d => { state.pendingReplacements[d.id] = !allApplied; });
+      renderInlineReminder();
+    });
+
+    // Preview Modal Actions
+    els.replaceAllBtn.addEventListener('click', () => {
+      state.pendingDetections.forEach(d => { state.pendingReplacements[d.id] = true; });
+      openPreviewDrawer();
+    });
+    document.getElementById('previewUndoBtn').addEventListener('click', () => {
+      state.pendingReplacements = {};
+      openPreviewDrawer();
+    });
+    document.getElementById('previewWhatMeansBtn').addEventListener('click', () => {
+      els.previewDrawer.classList.add('hidden');
+      openExplainer();
+    });
+    document.getElementById('closePreviewX').addEventListener('click', () => els.previewDrawer.classList.add('hidden'));
+    document.getElementById('previewCancelBtn').addEventListener('click', () => els.previewDrawer.classList.add('hidden'));
+    document.getElementById('previewSendAsIsBtn').addEventListener('click', () => {
+      finalizeSend(state.pendingDraft, state.lang === 'bn' ? 'যেমন আছে পাঠানো হয়েছে' : 'Sent as is', 0);
+    });
+    document.getElementById('previewSendEditedBtn').addEventListener('click', () => {
+      const finalManual = els.previewManualEditor.value.trim() || state.pendingDraft;
+      const removedCount = state.pendingDetections.filter(d => !finalManual.includes(d.text)).length;
+      finalizeSend(
+        finalManual,
+        removedCount > 0
+          ? (state.lang === 'bn' ? `এডিট করে পাঠানো হয়েছে · ${removedCount}টি তথ্য বদলানো` : `Edited before sending · ${removedCount} item(s) updated`)
+          : (state.lang === 'bn' ? 'যেমন আছে পাঠানো হয়েছে' : 'Sent as is'),
+        removedCount
+      );
+    });
+
+    // Header & Sidebar Tools
+    document.getElementById('composerInfoBtn').addEventListener('click', openExplainer);
+    document.getElementById('headerInfoBtn').addEventListener('click', openExplainer);
+    document.getElementById('headerReviewBtn').addEventListener('click', openReviewDrawer);
+    document.getElementById('menuReviewBtn').addEventListener('click', openReviewDrawer);
+    document.getElementById('menuInfoBtn').addEventListener('click', openExplainer);
+    document.getElementById('menuSettingsBtn').addEventListener('click', openSettingsDrawer);
+    document.getElementById('menuResetBtn').addEventListener('click', () => {
+      if (state.streamTimer) { clearInterval(state.streamTimer); state.streamTimer = null; }
+      state.messages = [];
+      closeInlineReminder();
+      closeMobileSidebar();
+      renderMessages();
+      showToast(state.lang === 'bn' ? 'নতুন চ্যাট শুরু হয়েছে' : 'New chat started');
+    });
+
+    // Explainer Modal
+    document.getElementById('closeExplainerX').addEventListener('click', () => els.explainerDrawer.classList.add('hidden'));
+    els.explainerGotItBtn.addEventListener('click', () => els.explainerDrawer.classList.add('hidden'));
+    els.explainerToSettingsBtn.addEventListener('click', openSettingsDrawer);
+
+    // Review Modal
+    document.getElementById('closeReviewX').addEventListener('click', () => els.reviewDrawer.classList.add('hidden'));
+    els.deleteHistoryBtn.addEventListener('click', () => {
+      state.messages = [];
+      renderMessages();
+      els.reviewDrawer.classList.add('hidden');
+      logEvent('deleted_history', {});
+      showToast(state.lang === 'bn' ? 'হিস্ট্রি থেকে মুছে ফেলা হয়েছে' : 'Deleted from history');
+    });
+    els.toggleTempChatBtn.addEventListener('click', () => {
+      state.tempChat = !state.tempChat;
+      els.tempChatBadge.classList.toggle('hidden', !state.tempChat);
+      applyLanguage();
+      showToast(state.tempChat ? 'Temporary chat ON' : 'Temporary chat OFF');
+    });
+    els.toggleTrainingBtn.addEventListener('click', () => {
+      state.trainingOff = !state.trainingOff;
+      openReviewDrawer();
+      showToast(state.trainingOff ? 'Model training OFF' : 'Model training ON');
+    });
+
+    // Settings Modal
+    document.getElementById('closeSettingsX').addEventListener('click', () => els.settingsDrawer.classList.add('hidden'));
+    document.getElementById('saveSettingsBtn').addEventListener('click', () => {
+      const checked = document.querySelector('input[name="reminderLevel"]:checked');
+      if (checked) state.reminderLevel = checked.value;
+      state.autoReplaceContact = els.autoReplaceToggle.checked;
+      document.querySelectorAll('[data-mute-group]').forEach(cb => {
+        const grp = cb.getAttribute('data-mute-group');
+        state.mutedGroups[grp] = !cb.checked;
+      });
+      updateLevelPill();
+      els.settingsDrawer.classList.add('hidden');
+      logEvent('updated_settings', { reminderLevel: state.reminderLevel, autoReplaceContact: state.autoReplaceContact });
+      showToast(state.lang === 'bn' ? 'সেটিংস সেভ হয়েছে' : 'Settings saved');
+    });
+
+    // Sample Prompt Loaders
+    function loadSample(id, switchToBn = false) {
+      if (switchToBn) {
+        state.lang = 'bn';
+        applyLanguage();
+      }
+      els.messageInput.value = DEMO_SCENARIOS[id];
+      autoResizeInput();
+      els.messageInput.focus();
+      closeMobileSidebar();
+    }
+    document.getElementById('demoScenario1').addEventListener('click', () => loadSample(1));
+    document.getElementById('demoScenario2').addEventListener('click', () => loadSample(2));
+    document.getElementById('demoScenario3').addEventListener('click', () => loadSample(3, true));
+    document.getElementById('demoScenario4').addEventListener('click', () => loadSample(4));
+
+    // Session Log Modal
+    document.getElementById('openLogBtn').addEventListener('click', openLogModal);
+    document.getElementById('closeLogModalBtn').addEventListener('click', () => els.logModal.classList.add('hidden'));
+    document.getElementById('closeLogModalBtn2').addEventListener('click', () => els.logModal.classList.add('hidden'));
+    // 30s Quick Feedback Modal Handlers
+    document.getElementById('menuFeedbackBtn').addEventListener('click', () => {
+      closeMobileSidebar();
+      els.feedbackModal.classList.remove('hidden');
+    });
+    document.getElementById('closeFeedbackX').addEventListener('click', () => els.feedbackModal.classList.add('hidden'));
+    document.getElementById('cancelFeedbackBtn').addEventListener('click', () => els.feedbackModal.classList.add('hidden'));
+    document.getElementById('submitFeedbackBtn').addEventListener('click', async () => {
+      const btn = document.getElementById('submitFeedbackBtn');
+      const statusEl = document.getElementById('fbStatusMsg');
+      const getChecked = name => {
+        const el = document.querySelector(`input[name="${name}"]:checked`);
+        return el ? el.value : '';
+      };
+
+      const m = state.metrics;
+      const avgPause = m.decisionTimesSec.length
+        ? (m.decisionTimesSec.reduce((a, b) => a + b, 0) / m.decisionTimesSec.length).toFixed(2)
+        : '0.00';
+      const reductionPct = m.itemsDetected > 0
+        ? Math.round((m.itemsRemovedOrEdited / m.itemsDetected) * 100)
+        : 0;
+
+      const payload = {
+        timestamp: new Date().toISOString(),
+        participantId: (document.getElementById('fbParticipantId').value || '').trim() || 'Anonymous',
+        language: state.lang,
+        modeUsed: state.mode,
+        dataBelief_MCQ: getChecked('fbDataBelief'),
+        intrusiveness_MCQ: getChecked('fbIntrusive'),
+        bestFeature_MCQ: getChecked('fbBestFeature'),
+        wouldReuse_MCQ: getChecked('fbReuse'),
+        whyShare_Text: (document.getElementById('fbWhyShare').value || '').trim(),
+        comment_Text: (document.getElementById('fbComment').value || '').trim(),
+        messagesSent: m.messagesSent,
+        itemsFlagged: m.itemsDetected,
+        itemsEdited: m.itemsRemovedOrEdited,
+        piiReductionPct: reductionPct + '%',
+        avgPauseSec: avgPause,
+        openedExplainer: m.openedExplainer ? 'Yes' : 'No'
+      };
+
+      state.metrics.feedback = payload;
+      logEvent('feedback_submitted', payload);
+
+      // Send directly to Google Sheet if URL is configured
+      if (GOOGLE_SCRIPT_URL && GOOGLE_SCRIPT_URL.startsWith('https://')) {
+        btn.disabled = true;
+        btn.textContent = state.lang === 'bn' ? 'পাঠানো হচ্ছে...' : 'Sending...';
+        try {
+          await fetch(GOOGLE_SCRIPT_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload)
+          });
+          statusEl.classList.add('hidden');
+          els.feedbackModal.classList.add('hidden');
+          showToast(state.lang === 'bn' ? 'আপনার উত্তর Google Sheet-এ সেভ হয়েছে!' : 'Submitted to Google Sheet!');
+        } catch (err) {
+          statusEl.textContent = state.lang === 'bn'
+            ? 'অনলাইনে পাঠানো যায়নি — তবে Log-এ সেভ আছে।'
+            : 'Could not reach sheet — saved in local Log.';
+          statusEl.classList.remove('hidden');
+          showToast('Saved locally');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = I18N[state.lang].fbSubmit;
+        }
+      } else {
+        els.feedbackModal.classList.add('hidden');
+        showToast(state.lang === 'bn' ? 'ফিডব্যাক লগে সেভ হয়েছে (Google Sheet URL যুক্ত করলে সরাসরি ওখানে যাবে)' : 'Feedback saved locally!');
+      }
+    });
+
+    // CSV Download Handler
+    document.getElementById('downloadCsvBtn').addEventListener('click', () => {
+      const m = state.metrics;
+      const fb = m.feedback || {};
+      const avg = m.decisionTimesSec.length
+        ? (m.decisionTimesSec.reduce((a, b) => a + b, 0) / m.decisionTimesSec.length).toFixed(2)
+        : '0.00';
+      const reductionPct = m.itemsDetected > 0
+        ? Math.round((m.itemsRemovedOrEdited / m.itemsDetected) * 100)
+        : 0;
+      const headers = [
+        'participant_id','mode','language','messages_sent','items_detected','items_edited',
+        'pii_reduction_pct','avg_pause_sec','opened_explainer',
+        'mcq_data_belief','mcq_intrusiveness','mcq_best_feature','mcq_would_reuse',
+        'text_why_share','text_comment'
+      ];
+      const row = [
+        fb.participantId || 'Anonymous', state.mode, state.lang,
+        m.messagesSent, m.itemsDetected, m.itemsRemovedOrEdited,
+        reductionPct + '%', avg, m.openedExplainer ? 'Yes' : 'No',
+        fb.dataBelief_MCQ || '', fb.intrusiveness_MCQ || '', fb.bestFeature_MCQ || '',
+        fb.wouldReuse_MCQ || '', fb.whyShare_Text || '', fb.comment_Text || ''
+      ];
+      const csvEscape = v => '"' + String(v).replace(/"/g, '""') + '"';
+      const csvContent = headers.join(',') + '\n' + row.map(csvEscape).join(',');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `pause_and_know_${(fb.participantId || 'session').replace(/[^A-Za-z0-9_-]/g, '')}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('CSV downloaded');
+    });
+
+    document.getElementById('copyLogBtn').addEventListener('click', () => {
+      const text = els.logOutputPre.textContent;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('Log copied')).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    });
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Log copied');
+      } catch (err) {
+        showToast('Select and copy manually');
+      }
+      document.body.removeChild(ta);
+    }
+
+    // =========================================================================
+    // 8. INIT
+    // =========================================================================
+    applyLanguage();
+    updateMetricsUI();
+    if (window.lucide) window.lucide.createIcons();
+  </script>
+<script src="study.js"></script>
+</body>
+</html>
