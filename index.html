@@ -1655,12 +1655,14 @@
         clearInterval(state.streamTimer);
         state.streamTimer = null;
       }
-      const fullReply = generateAssistantReply(finalText, state.lang);
+      let fullReply = generateAssistantReply(finalText, state.lang);
       const assistantMsg = { role: 'assistant', text: '', streaming: true };
       state.messages.push(assistantMsg);
       renderMessages();
 
-      setTimeout(() => {
+      setTimeout(async () => {
+        if (window.liveReply) fullReply = await window.liveReply();
+        if (!state.messages.includes(assistantMsg)) return;
         const tokens = fullReply.split(/(\s+)/);
         let idx = 0;
         state.streamTimer = setInterval(() => {
@@ -2158,6 +2160,7 @@
     updateMetricsUI();
     if (window.lucide) window.lucide.createIcons();
   </script>
+<script src="extras.js"></script>
 <script src="study.js"></script>
 </body>
 </html>
