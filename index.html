@@ -200,6 +200,10 @@
 
       <div class="flex items-center gap-1.5">
         <span id="activeLevelPill" class="hidden sm:inline-block text-[11px] text-[#8e8e8e] mr-1">Checks: All</span>
+        <button id="headerFeedbackBtn" type="button" class="px-3 py-1.5 rounded-full bg-white text-black text-[11px] font-semibold hover:bg-[#e5e5e5] transition flex items-center gap-1.5" title="Quick 30-second feedback">
+          <i data-lucide="message-square-heart" class="w-3.5 h-3.5"></i>
+          <span data-i18n="headerFeedback">Feedback (30s)</span>
+        </button>
         <button id="headerInfoBtn" type="button" class="p-2 rounded-lg text-[#b4b4b4] hover:text-white hover:bg-[#2f2f2f] transition" title="What happens to messages?">
           <i data-lucide="info" class="w-4 h-4"></i>
         </button>
@@ -535,76 +539,69 @@
     </div>
   </div>
 
-  <!-- MODAL: Quick Evaluation Feedback (MCQ + Short Text → Google Sheet) -->
+  <!-- MODAL: Quick 30s Feedback (Direct to Google Sheet via /api/save) -->
   <div id="feedbackModal" class="hidden fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4">
-    <div class="bg-[#212121] border border-white/15 rounded-2xl shadow-2xl w-full max-w-lg p-5 animate-fade-slide max-h-[90vh] overflow-y-auto chat-scroll">
-      <div class="flex items-center justify-between mb-1.5">
-        <h2 class="text-base font-semibold text-white" data-i18n="fbTitle">Quick Feedback</h2>
+    <div class="bg-[#212121] border border-white/15 rounded-2xl shadow-2xl w-full max-w-md p-5 animate-fade-slide max-h-[90vh] overflow-y-auto chat-scroll">
+      <div class="flex items-center justify-between mb-1">
+        <h2 class="text-base font-semibold text-white" data-i18n="fbTitle">Quick Feedback (30s)</h2>
         <button id="closeFeedbackX" type="button" class="p-1 text-[#8e8e8e] hover:text-white rounded-lg">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
-      <p class="text-xs text-[#8e8e8e] mb-4" data-i18n="fbDesc">Answer the quick multiple-choice questions or write a short note below. Your chat messages are never sent.</p>
+      <p class="text-xs text-[#8e8e8e] mb-4" data-i18n="fbDesc">Tap 4 quick answers below. Your chat messages are never saved or sent.</p>
 
-      <div class="space-y-3.5 text-xs">
+      <div class="space-y-3 text-xs">
         <div>
-          <label for="fbParticipantId" class="block text-[#d4d4d4] font-medium mb-1" data-i18n="fbPidLabel">Name / Initials or ID (optional)</label>
-          <input id="fbParticipantId" type="text" placeholder="e.g. P01" class="w-full rounded-xl bg-[#171717] border border-white/10 px-3 py-2 text-xs text-white placeholder:text-[#666] focus:outline-none focus:border-white/30" />
+          <label for="fbParticipantId" class="block text-[#d4d4d4] font-medium mb-1" data-i18n="fbPidLabel">Nickname or Initials (optional)</label>
+          <input id="fbParticipantId" type="text" placeholder="e.g. Riya / P01 (or leave blank)" class="w-full rounded-xl bg-[#171717] border border-white/10 px-3 py-2 text-xs text-white placeholder:text-[#666] focus:outline-none focus:border-white/30" />
         </div>
 
-        <!-- MCQ 1: Data flow belief (RQ1) -->
+        <!-- Q1: Compared to normal ChatGPT / Gemini -->
         <div class="p-3 rounded-xl bg-[#171717] border border-white/10 space-y-2">
-          <p class="font-medium text-[#ececec]" data-i18n="fbMcq1">1. After sending a message to an AI chatbot, what do you think happens to it?</p>
-          <div class="space-y-1.5 text-[#d4d4d4]">
-            <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="fbDataBelief" value="Stored and may be reviewed/used for training" class="accent-white" /> <span data-i18n="fbMcq1a">Stored &amp; may be reviewed/used for training</span></label>
-            <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="fbDataBelief" value="Deleted immediately after reply" class="accent-white" /> <span data-i18n="fbMcq1b">Deleted immediately after reply</span></label>
-            <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="fbDataBelief" value="Completely private / no one can see" class="accent-white" /> <span data-i18n="fbMcq1c">Completely private / no one can see</span></label>
-            <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="fbDataBelief" value="Not sure" class="accent-white" /> <span data-i18n="fbMcq1d">Not sure</span></label>
+          <p class="font-medium text-[#ececec]" data-i18n="fbQ1">1. Compared to normal ChatGPT / Gemini, how did this privacy check feel?</p>
+          <div class="grid grid-cols-2 gap-1.5" data-pill-group="fbCompared">
+            <button type="button" data-val="Much better" class="fb-pill px-2.5 py-2 rounded-xl border border-white/10 bg-[#242424] text-[#d4d4d4] hover:border-white/30 text-left transition">Much better</button>
+            <button type="button" data-val="Helpful" class="fb-pill px-2.5 py-2 rounded-xl border border-white/10 bg-[#242424] text-[#d4d4d4] hover:border-white/30 text-left transition">Helpful</button>
+            <button type="button" data-val="No difference" class="fb-pill px-2.5 py-2 rounded-xl border border-white/10 bg-[#242424] text-[#d4d4d4] hover:border-white/30 text-left transition">No difference</button>
+            <button type="button" data-val="Annoying" class="fb-pill px-2.5 py-2 rounded-xl border border-white/10 bg-[#242424] text-[#d4d4d4] hover:border-white/30 text-left transition">Annoying</button>
           </div>
         </div>
 
-        <!-- MCQ 2: Intrusiveness (RQ2) -->
+        <!-- Q2: Intrusiveness / Control -->
         <div class="p-3 rounded-xl bg-[#171717] border border-white/10 space-y-2">
-          <p class="font-medium text-[#ececec]" data-i18n="fbMcq2">2. Did the pre-send reminder feel annoying or intrusive?</p>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[#d4d4d4]">
-            <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="fbIntrusive" value="Not at all" class="accent-white" /> <span data-i18n="fbMcq2a">Not at all</span></label>
-            <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="fbIntrusive" value="Slightly, but helpful" class="accent-white" /> <span data-i18n="fbMcq2b">Slightly, but helpful</span></label>
-            <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="fbIntrusive" value="Somewhat annoying" class="accent-white" /> <span data-i18n="fbMcq2c">Somewhat annoying</span></label>
-            <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="fbIntrusive" value="Very annoying" class="accent-white" /> <span data-i18n="fbMcq2d">Very annoying</span></label>
+          <p class="font-medium text-[#ececec]" data-i18n="fbQ2">2. Did the pre-send pause feel annoying or intrusive?</p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5" data-pill-group="fbIntrusive">
+            <button type="button" data-val="Not at all" class="fb-pill px-2.5 py-2 rounded-xl border border-white/10 bg-[#242424] text-[#d4d4d4] hover:border-white/30 text-center transition">Not at all</button>
+            <button type="button" data-val="Slightly, but useful" class="fb-pill px-2.5 py-2 rounded-xl border border-white/10 bg-[#242424] text-[#d4d4d4] hover:border-white/30 text-center transition">Slightly, useful</button>
+            <button type="button" data-val="Too annoying" class="fb-pill px-2.5 py-2 rounded-xl border border-white/10 bg-[#242424] text-[#d4d4d4] hover:border-white/30 text-center transition">Too annoying</button>
           </div>
         </div>
 
-        <!-- MCQ 3: Most helpful feature (RQ2) -->
+        <!-- Q3: Data understanding -->
         <div class="p-3 rounded-xl bg-[#171717] border border-white/10 space-y-2">
-          <p class="font-medium text-[#ececec]" data-i18n="fbMcq3">3. Which feature did you find most useful?</p>
-          <div class="space-y-1.5 text-[#d4d4d4]">
-            <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="fbBestFeature" value="Inline highlight & tap-to-replace" class="accent-white" /> <span data-i18n="fbMcq3a">Inline highlight &amp; tap-to-replace</span></label>
-            <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="fbBestFeature" value="Plain-language (i) data explainer" class="accent-white" /> <span data-i18n="fbMcq3b">Plain-language "i" data explainer</span></label>
-            <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="fbBestFeature" value="Review & delete chat history" class="accent-white" /> <span data-i18n="fbMcq3c">Review &amp; delete chat history</span></label>
-            <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="fbBestFeature" value="Category mute settings" class="accent-white" /> <span data-i18n="fbMcq3d">Category mute settings</span></label>
+          <p class="font-medium text-[#ececec]" data-i18n="fbQ3">3. After using this, what happens to messages sent to AI chatbots?</p>
+          <div class="grid grid-cols-1 gap-1.5" data-pill-group="fbDataBelief">
+            <button type="button" data-val="Stored & may be reviewed/used for training" class="fb-pill px-3 py-2 rounded-xl border border-white/10 bg-[#242424] text-[#d4d4d4] hover:border-white/30 text-left transition">Stored &amp; may be reviewed / used for training</button>
+            <button type="button" data-val="Deleted immediately" class="fb-pill px-3 py-2 rounded-xl border border-white/10 bg-[#242424] text-[#d4d4d4] hover:border-white/30 text-left transition">Deleted immediately after reply</button>
+            <button type="button" data-val="Completely private" class="fb-pill px-3 py-2 rounded-xl border border-white/10 bg-[#242424] text-[#d4d4d4] hover:border-white/30 text-left transition">Completely private / no one can see</button>
+            <button type="button" data-val="Not sure" class="fb-pill px-3 py-2 rounded-xl border border-white/10 bg-[#242424] text-[#d4d4d4] hover:border-white/30 text-left transition">Not sure</button>
           </div>
         </div>
 
-        <!-- MCQ 4: Would use in real chatbots (RQ2) -->
+        <!-- Q4: Would you want this in ChatGPT / Gemini? -->
         <div class="p-3 rounded-xl bg-[#171717] border border-white/10 space-y-2">
-          <p class="font-medium text-[#ececec]" data-i18n="fbMcq4">4. Would you want this in ChatGPT / Gemini?</p>
-          <div class="flex flex-wrap gap-3 text-[#d4d4d4]">
-            <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="fbReuse" value="Yes, definitely" class="accent-white" /> <span data-i18n="fbMcq4a">Yes, definitely</span></label>
-            <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="fbReuse" value="Maybe" class="accent-white" /> <span data-i18n="fbMcq4b">Maybe</span></label>
-            <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="fbReuse" value="No" class="accent-white" /> <span data-i18n="fbMcq4c">No</span></label>
+          <p class="font-medium text-[#ececec]" data-i18n="fbQ4">4. Would you want this feature in ChatGPT / Gemini?</p>
+          <div class="grid grid-cols-3 gap-1.5" data-pill-group="fbReuse">
+            <button type="button" data-val="Yes, definitely" class="fb-pill px-2.5 py-2 rounded-xl border border-white/10 bg-[#242424] text-[#d4d4d4] hover:border-white/30 text-center transition">Yes</button>
+            <button type="button" data-val="Maybe" class="fb-pill px-2.5 py-2 rounded-xl border border-white/10 bg-[#242424] text-[#d4d4d4] hover:border-white/30 text-center transition">Maybe</button>
+            <button type="button" data-val="No" class="fb-pill px-2.5 py-2 rounded-xl border border-white/10 bg-[#242424] text-[#d4d4d4] hover:border-white/30 text-center transition">No</button>
           </div>
         </div>
 
-        <!-- Short Text Answers (Optional) -->
-        <div class="p-3 rounded-xl bg-[#171717] border border-white/10 space-y-2.5">
-          <div>
-            <label for="fbWhyShare" class="block font-medium text-[#ececec] mb-1" data-i18n="fbText1">Short answer (optional): Why do you share personal things with AI despite privacy worry?</label>
-            <textarea id="fbWhyShare" rows="2" placeholder="Write a short sentence..." class="w-full rounded-lg bg-[#212121] border border-white/10 p-2 text-xs text-white placeholder:text-[#666] focus:outline-none focus:border-white/30"></textarea>
-          </div>
-          <div>
-            <label for="fbComment" class="block font-medium text-[#ececec] mb-1" data-i18n="fbCommentLabel">Any other feedback or suggestion? (optional)</label>
-            <textarea id="fbComment" rows="2" placeholder="What felt helpful, confusing, or missing?" class="w-full rounded-lg bg-[#212121] border border-white/10 p-2 text-xs text-white placeholder:text-[#666] focus:outline-none focus:border-white/30"></textarea>
-          </div>
+        <!-- Optional 1-line comment -->
+        <div class="p-3 rounded-xl bg-[#171717] border border-white/10">
+          <label for="fbComment" class="block font-medium text-[#ececec] mb-1.5" data-i18n="fbCommentLabel">What did you like or what felt different? (optional)</label>
+          <textarea id="fbComment" rows="2" placeholder="One quick line (English, Bangla, or Banglish)..." class="w-full rounded-lg bg-[#212121] border border-white/10 p-2 text-xs text-white placeholder:text-[#666] focus:outline-none focus:border-white/30"></textarea>
         </div>
       </div>
 
@@ -612,7 +609,7 @@
 
       <div class="mt-4 flex items-center justify-end gap-2">
         <button id="cancelFeedbackBtn" type="button" class="px-3.5 py-2 rounded-full text-xs text-[#b4b4b4] hover:text-white hover:bg-white/5">Cancel</button>
-        <button id="submitFeedbackBtn" type="button" class="px-5 py-2 rounded-full bg-white text-black text-xs font-semibold hover:bg-[#e5e5e5] transition" data-i18n="fbSubmit">Submit feedback</button>
+        <button id="submitFeedbackBtn" type="button" class="px-5 py-2 rounded-full bg-white text-black text-xs font-semibold hover:bg-[#e5e5e5] transition" data-i18n="fbSubmit">Submit</button>
       </div>
     </div>
   </div>
@@ -639,6 +636,7 @@
         menuInfo: 'What happens to messages?',
         menuSettings: 'Reminder settings',
         menuFeedback: 'Quick feedback (30s)',
+        headerFeedback: 'Feedback (30s)',
         liveHighlightHint: 'Tap any highlighted detail to replace or keep',
         muteCatTitle: 'Active categories (uncheck to mute)',
         muteNames: 'Names (people)',
@@ -760,6 +758,7 @@
         menuInfo: 'মেসেজের কী হয়?',
         menuSettings: 'রিমাইন্ডার সেটিংস',
         menuFeedback: 'কুইক ফিডব্যাক (৩০ সে.)',
+        headerFeedback: 'ফিডব্যাক (৩০ সে.)',
         liveHighlightHint: 'হাইলাইট করা যেকোনো তথ্যে ট্যাপ করে বদলান বা রাখুন',
         muteCatTitle: 'চালু ক্যাটাগরি (মিউট করতে টিক সরান)',
         muteNames: 'ব্যক্তির নাম',
@@ -2018,20 +2017,36 @@
     document.getElementById('openLogBtn').addEventListener('click', openLogModal);
     document.getElementById('closeLogModalBtn').addEventListener('click', () => els.logModal.classList.add('hidden'));
     document.getElementById('closeLogModalBtn2').addEventListener('click', () => els.logModal.classList.add('hidden'));
-    // 30s Quick Feedback Modal Handlers
-    document.getElementById('menuFeedbackBtn').addEventListener('click', () => {
-      closeMobileSidebar();
-      els.feedbackModal.classList.remove('hidden');
+    // 30s Quick Feedback Modal Handlers (Sends directly to Google Sheet via /api/save)
+    const fbSelections = { fbCompared: '', fbIntrusive: '', fbDataBelief: '', fbReuse: '' };
+    document.querySelectorAll('[data-pill-group]').forEach(group => {
+      const key = group.getAttribute('data-pill-group');
+      group.querySelectorAll('.fb-pill').forEach(pill => {
+        pill.addEventListener('click', () => {
+          fbSelections[key] = pill.getAttribute('data-val');
+          group.querySelectorAll('.fb-pill').forEach(p => {
+            const active = p === pill;
+            p.className = active
+              ? 'fb-pill px-2.5 py-2 rounded-xl border border-white bg-white text-black font-semibold text-left transition'
+              : 'fb-pill px-2.5 py-2 rounded-xl border border-white/10 bg-[#242424] text-[#d4d4d4] hover:border-white/30 text-left transition';
+          });
+        });
+      });
     });
+
+    function openFeedbackModal() {
+      closeMobileSidebar();
+      document.getElementById('fbStatusMsg').classList.add('hidden');
+      els.feedbackModal.classList.remove('hidden');
+    }
+    document.getElementById('menuFeedbackBtn').addEventListener('click', openFeedbackModal);
+    document.getElementById('headerFeedbackBtn').addEventListener('click', openFeedbackModal);
     document.getElementById('closeFeedbackX').addEventListener('click', () => els.feedbackModal.classList.add('hidden'));
     document.getElementById('cancelFeedbackBtn').addEventListener('click', () => els.feedbackModal.classList.add('hidden'));
+
     document.getElementById('submitFeedbackBtn').addEventListener('click', async () => {
       const btn = document.getElementById('submitFeedbackBtn');
       const statusEl = document.getElementById('fbStatusMsg');
-      const getChecked = name => {
-        const el = document.querySelector(`input[name="${name}"]:checked`);
-        return el ? el.value : '';
-      };
 
       const m = state.metrics;
       const avgPause = m.decisionTimesSec.length
@@ -2041,55 +2056,49 @@
         ? Math.round((m.itemsRemovedOrEdited / m.itemsDetected) * 100)
         : 0;
 
-      const payload = {
+      const pid = (document.getElementById('fbParticipantId').value || '').trim() || ('Guest_' + String(Date.now()).slice(-4));
+      const ratingsPayload = {
         timestamp: new Date().toISOString(),
-        participantId: (document.getElementById('fbParticipantId').value || '').trim() || 'Anonymous',
+        source: 'quick_feedback',
         language: state.lang,
-        modeUsed: state.mode,
-        dataBelief_MCQ: getChecked('fbDataBelief'),
-        intrusiveness_MCQ: getChecked('fbIntrusive'),
-        bestFeature_MCQ: getChecked('fbBestFeature'),
-        wouldReuse_MCQ: getChecked('fbReuse'),
-        whyShare_Text: (document.getElementById('fbWhyShare').value || '').trim(),
-        comment_Text: (document.getElementById('fbComment').value || '').trim(),
-        messagesSent: m.messagesSent,
-        itemsFlagged: m.itemsDetected,
-        itemsEdited: m.itemsRemovedOrEdited,
-        piiReductionPct: reductionPct + '%',
-        avgPauseSec: avgPause,
-        openedExplainer: m.openedExplainer ? 'Yes' : 'No'
+        compared_to_normal: fbSelections.fbCompared,
+        intrusiveness: fbSelections.fbIntrusive,
+        data_belief: fbSelections.fbDataBelief,
+        would_reuse: fbSelections.fbReuse,
+        comment: (document.getElementById('fbComment').value || '').trim(),
+        messages_sent: m.messagesSent,
+        items_flagged: m.itemsDetected,
+        items_edited: m.itemsRemovedOrEdited,
+        pii_reduction_pct: reductionPct + '%',
+        avg_pause_sec: avgPause,
+        opened_explainer: m.openedExplainer ? 'Yes' : 'No'
       };
 
-      state.metrics.feedback = payload;
-      logEvent('feedback_submitted', payload);
+      state.metrics.feedback = Object.assign({ participantId: pid }, ratingsPayload);
+      logEvent('feedback_submitted', ratingsPayload);
 
-      // Send directly to Google Sheet if URL is configured
-      if (GOOGLE_SCRIPT_URL && GOOGLE_SCRIPT_URL.startsWith('https://')) {
-        btn.disabled = true;
-        btn.textContent = state.lang === 'bn' ? 'পাঠানো হচ্ছে...' : 'Sending...';
-        try {
-          await fetch(GOOGLE_SCRIPT_URL, {
-            method: 'POST',
-            mode: 'no-cors',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify(payload)
-          });
-          statusEl.classList.add('hidden');
-          els.feedbackModal.classList.add('hidden');
-          showToast(state.lang === 'bn' ? 'আপনার উত্তর Google Sheet-এ সেভ হয়েছে!' : 'Submitted to Google Sheet!');
-        } catch (err) {
-          statusEl.textContent = state.lang === 'bn'
-            ? 'অনলাইনে পাঠানো যায়নি — তবে Log-এ সেভ আছে।'
-            : 'Could not reach sheet — saved in local Log.';
-          statusEl.classList.remove('hidden');
-          showToast('Saved locally');
-        } finally {
-          btn.disabled = false;
-          btn.textContent = I18N[state.lang].fbSubmit;
-        }
-      } else {
+      btn.disabled = true;
+      btn.textContent = state.lang === 'bn' ? 'সেভ হচ্ছে...' : 'Saving...';
+      try {
+        const r = await fetch('/api/save', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ mode: 'feedback', pid, ratings: ratingsPayload })
+        });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok || !d.saved) throw new Error(d.error || 'Save failed');
+        statusEl.classList.add('hidden');
         els.feedbackModal.classList.add('hidden');
-        showToast(state.lang === 'bn' ? 'ফিডব্যাক লগে সেভ হয়েছে (Google Sheet URL যুক্ত করলে সরাসরি ওখানে যাবে)' : 'Feedback saved locally!');
+        showToast(state.lang === 'bn' ? 'ধন্যবাদ! আপনার ফিডব্যাক Google Sheet-এ সেভ হয়েছে।' : 'Thanks! Feedback saved to Google Sheet.');
+      } catch (err) {
+        statusEl.textContent = (state.lang === 'bn'
+          ? 'Google Sheet-এ পাঠানো যায়নি (' + err.message + ') — তবে Log-এ সেভ আছে।'
+          : 'Could not save to Google Sheet (' + err.message + ') — saved in local Log.');
+        statusEl.classList.remove('hidden');
+        showToast('Saved locally');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = I18N[state.lang].fbSubmit;
       }
     });
 
